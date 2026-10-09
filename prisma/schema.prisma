@@ -1,0 +1,223 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum RoleType {
+  CUSTOMER
+  ADMIN
+  STAFF
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CHECKED_IN
+  CHECKED_OUT
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+enum RoomStatus {
+  AVAILABLE
+  MAINTENANCE
+  OUT_OF_SERVICE
+}
+
+enum NotificationType {
+  BOOKING_CONFIRMATION
+  BOOKING_CANCELLATION
+  PAYMENT_RECEIVED
+  SYSTEM_ALERT
+}
+
+model Role {
+  id          String   @id @default(uuid())
+  name        RoleType @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  users       User[]
+
+  @@map("roles")
+}
+
+model User {
+  id            String         @id @default(uuid())
+  roleId        String
+  role          Role           @relation(fields: [roleId], references: [id])
+  firstName     String
+  lastName      String
+  email         String         @unique
+  passwordHash  String
+  phoneNumber   String?
+  country       String?
+  avatarUrl     String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  bookings      Booking[]
+  reviews       Review[]
+  notifications Notification[]
+
+  @@map("users")
+}
+
+model RoomType {
+  id          String   @id @default(uuid())
+  name        String   @unique // Deluxe Ocean View, Superior Villa, etc.
+  slug        String   @unique
+  description String
+  basePrice   Decimal  @db.Decimal(10, 2)
+  maxAdults   Int      @default(2)
+  maxChildren Int      @default(1)
+  sizeSqM     Int?
+  bedType     String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  rooms       Room[]
+
+  @@map("room_types")
+}
+
+model Room {
+  id             String          @id @default(uuid())
+  roomTypeId     String
+  roomType       RoomType        @relation(fields: [roomTypeId], references: [id])
+  roomNumber     String          @unique
+  floor          Int             @default(1)
+  status         RoomStatus      @default(AVAILABLE)
+  customPrice    Decimal?        @db.Decimal(10, 2)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  images         RoomImage[]
+  roomAmenities  RoomAmenity[]
+  bookings       Booking[]
+
+  @@map("rooms")
+}
+
+model RoomImage {
+  id           String   @id @default(uuid())
+  roomId       String
+  room         Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  imageUrl     String
+  altText      String?
+  isFeatured   Boolean  @default(false)
+  displayOrder Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  @@map("room_images")
+}
+
+model Amenity {
+  id            String        @id @default(uuid())
+  name          String        @unique // WiFi, AC, Private Pool, Ocean View
+  icon          String?
+  category      String?       // Room, Bathroom, Outdoor, General
+  createdAt     DateTime      @default(now())
+  roomAmenities RoomAmenity[]
+
+  @@map("amenities")
+}
+
+model RoomAmenity {
+  id        String   @id @default(uuid())
+  roomId    String
+  room      Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  amenityId String
+  amenity   Amenity  @relation(fields: [amenityId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, amenityId])
+  @@map("room_amenities")
+}
+
+model Booking {
+  id             String        @id @default(uuid())
+  bookingNumber  String        @unique // e.g. LK-BK-2026-0012
+  userId         String
+  user           User          @relation(fields: [userId], references: [id])
+  roomId         String
+  room           Room          @relation(fields: [roomId], references: [id])
+  checkInDate    DateTime      @db.Date
+  checkOutDate   DateTime      @db.Date
+  adults         Int           @default(1)
+  children       Int           @default(0)
+  totalNights    Int
+  currency       String        @default("LKR")
+  subTotal       Decimal       @db.Decimal(10, 2)
+  taxAmount      Decimal       @db.Decimal(10, 2)
+  serviceCharge  Decimal       @db.Decimal(10, 2)
+  totalAmount    Decimal       @db.Decimal(10, 2)
+  status         BookingStatus @default(PENDING)
+  specialRequests String?
+  cancelledAt    DateTime?
+  cancellationReason String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  payments       Payment[]
+  review         Review?
+
+  @@map("bookings")
+}
+
+model Payment {
+  id            String        @id @default(uuid())
+  bookingId     String
+  booking       Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  transactionId String?       @unique
+  gateway       String        // payhere, stripe, bank_transfer
+  amount        Decimal       @db.Decimal(10, 2)
+  currency      String        @default("LKR")
+  status        PaymentStatus @default(PENDING)
+  paymentMethod String?
+  gatewayPayload Json?
+  paidAt        DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@map("payments")
+}
+
+model Review {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  bookingId String   @unique
+  booking   Booking  @relation(fields: [bookingId], references: [id])
+  rating    Int      // 1 to 5 stars
+  title     String?
+  comment   String
+  isApproved Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("reviews")
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  title     String
+  message   String
+  isRead    Boolean          @default(false)
+  metadata  Json?
+  createdAt DateTime         @default(now())
+
+  @@map("notifications")
+}

@@ -1,0 +1,17 @@
+export const APP_CONSTANTS = {
+  PAGINATION: {
+    DEFAULT_PAGE: 1,
+    DEFAULT_LIMIT: 10,
+    MAX_LIMIT: 50,
+  },
+  BOOKING: {
+    MAX_DAYS_IN_ADVANCE: 365,
+    MIN_STAY_NIGHTS: 1,
+    MAX_STAY_NIGHTS: 30,
+    FREE_CANCELLATION_HOURS: 48,
+  },
+  ROOM: {
+    MAX_ADULTS: 10,
+    MAX_CHILDREN: 6,
+  },
+};

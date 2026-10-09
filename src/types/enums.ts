@@ -1,0 +1,41 @@
+export enum UserRole {
+  CUSTOMER = 'CUSTOMER',
+  ADMIN = 'ADMIN',
+  STAFF = 'STAFF',
+}
+
+export enum BookingStatus {
+  PENDING = 'PENDING',
+  CONFIRMED = 'CONFIRMED',
+  CHECKED_IN = 'CHECKED_IN',
+  CHECKED_OUT = 'CHECKED_OUT',
+  CANCELLED = 'CANCELLED',
+}
+
+export enum PaymentStatus {
+  PENDING = 'PENDING',
+  COMPLETED = 'COMPLETED',
+  FAILED = 'FAILED',
+  REFUNDED = 'REFUNDED',
+}
+
+export enum RoomStatus {
+  AVAILABLE = 'AVAILABLE',
+  MAINTENANCE = 'MAINTENANCE',
+  OUT_OF_SERVICE = 'OUT_OF_SERVICE',
+}
+
+export enum CurrencyCode {
+  LKR = 'LKR',
+  USD = 'USD',
+  EUR = 'EUR',
+  GBP = 'GBP',
+  AUD = 'AUD',
+}
+
+export enum NotificationType {
+  BOOKING_CONFIRMATION = 'BOOKING_CONFIRMATION',
+  BOOKING_CANCELLATION = 'BOOKING_CANCELLATION',
+  PAYMENT_RECEIVED = 'PAYMENT_RECEIVED',
+  SYSTEM_ALERT = 'SYSTEM_ALERT',
+}
