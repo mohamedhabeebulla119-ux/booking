@@ -19,9 +19,9 @@ export const Button: React.FC<ButtonProps> = ({
     lg: "px-6 py-3 text-base",
   };
   const variantStyles = {
-    primary: "bg-sky-600 text-white hover:bg-sky-700",
-    secondary: "bg-slate-100 text-slate-800 hover:bg-slate-200",
-    outline: "border border-slate-300 text-slate-700 hover:bg-slate-50",
+    primary: "bg-brand-600 text-white hover:bg-brand-700",
+    secondary: "bg-neutral-100 text-neutral-800 hover:bg-neutral-200",
+    outline: "border border-neutral-300 text-neutral-700 hover:bg-neutral-50",
     danger: "bg-red-600 text-white hover:bg-red-700",
   };
 

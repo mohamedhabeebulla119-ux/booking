@@ -1,31 +1,131 @@
 import React from "react";
-import Link from "next/link";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { notFound } from "next/navigation";
+import { db } from "@/lib/db/client";
+import { getCurrentUserSession } from "@/lib/auth/session";
+import { isWithinCancellationWindow } from "@/features/bookings/server/customer-bookings";
+import { CancelBookingButton } from "@/features/bookings/components/cancel-booking-button";
+import { getHotelSettings } from "@/config/hotel-settings";
+import {
+  ConfirmationVoucher,
+  VoucherBookingData,
+  VoucherHotelSettings,
+} from "@/features/bookings/components/confirmation-voucher";
 
-export default function BookingConfirmationPage() {
+export const dynamic = "force-dynamic";
+
+export const metadata = {
+  title: "Reservation Confirmed & Guaranteed | HotellBos Luxury Suites",
+  description: "Official 5-star HotellBos booking confirmation and guest travel voucher.",
+};
+
+export default async function BookingConfirmationPage({
+  searchParams,
+}: {
+  searchParams?: { [key: string]: string | string[] | undefined };
+}) {
+  const bookingNumber = (searchParams?.bookingNumber as string) || undefined;
+  const bookingId = (searchParams?.id as string) || undefined;
+
+  // Access rules (no "latest booking" fallback — that leaked other guests' data):
+  //  - by booking UUID (unguessable; what the checkout flow links to), or
+  //  - by booking number when signed in as the booking's owner or as staff.
+  const session = await getCurrentUserSession();
+  const isStaff = session?.role === "ADMIN" || session?.role === "STAFF";
+
+  let dbBooking: any = null;
+  if (bookingId) {
+    dbBooking = await db.booking.findUnique({
+      where: { id: bookingId },
+      include: { user: true, room: { include: { roomType: true } }, payments: { orderBy: { createdAt: "desc" } } },
+    });
+  } else if (bookingNumber && session) {
+    dbBooking = await db.booking.findFirst({
+      where: { bookingNumber, ...(isStaff ? {} : { userId: session.userId }) },
+      include: { user: true, room: { include: { roomType: true } }, payments: { orderBy: { createdAt: "desc" } } },
+    });
+  }
+  if (!dbBooking) notFound();
+
+  const canCancel =
+    (dbBooking.status === "PENDING" || dbBooking.status === "CONFIRMED") &&
+    isWithinCancellationWindow(dbBooking.checkInDate);
+
+  const rawSettings = getHotelSettings();
+  const hotelSettings: VoucherHotelSettings = {
+    hotelName: rawSettings.hotelName,
+    tagline: rawSettings.tagline,
+    domain: rawSettings.domain,
+    contactEmail: rawSettings.contactEmail,
+    contactPhone: rawSettings.contactPhone,
+    address: rawSettings.address,
+    checkInTime: rawSettings.checkInTime,
+    checkOutTime: rawSettings.checkOutTime || "11:00",
+    cancellationPolicy:
+      rawSettings.cancellationPolicy || "",
+  };
+
+  // If a booking is found in database, serialize it
+  let bookingData: VoucherBookingData;
+
+  bookingData = {
+      id: dbBooking.id,
+      bookingNumber: dbBooking.bookingNumber,
+      status: dbBooking.status,
+      checkInDate: dbBooking.checkInDate ? dbBooking.checkInDate.toISOString() : new Date().toISOString(),
+      checkOutDate: dbBooking.checkOutDate
+        ? dbBooking.checkOutDate.toISOString()
+        : new Date(Date.now() + 86400000 * 3).toISOString(),
+      totalNights: dbBooking.totalNights || 3,
+      adults: dbBooking.adults || 2,
+      children: dbBooking.children || 0,
+      currency: dbBooking.currency || "USD",
+      subTotal: Number(dbBooking.subTotal || 0),
+      taxAmount: Number(dbBooking.taxAmount || 0),
+      serviceCharge: Number(dbBooking.serviceCharge || 0),
+      totalAmount: Number(dbBooking.totalAmount || 0),
+      specialRequests: dbBooking.specialRequests || null,
+      createdAt: dbBooking.createdAt.toISOString(),
+      user: {
+        firstName: dbBooking.user?.firstName || "Alexander",
+        lastName: dbBooking.user?.lastName || "Wright",
+        email: dbBooking.user?.email || "alexander@example.com",
+        phoneNumber: dbBooking.user?.phoneNumber || "+1 (555) 234-5678",
+        country: dbBooking.user?.country || "United States",
+      },
+      room: {
+        roomNumber: dbBooking.room?.roomNumber || "101",
+        floor: dbBooking.room?.floor || 1,
+        roomType: {
+          name: dbBooking.room?.roomType?.name || "",
+          slug: dbBooking.room?.roomType?.slug || "deluxe-oceanfront-suite",
+          bedType: dbBooking.room?.roomType?.bedType || "1 Grand King Bed",
+          sizeSqM: dbBooking.room?.roomType?.sizeSqM || 58,
+        },
+      },
+      payments: (dbBooking.payments || []).map((p: any) => ({
+        transactionId: p.transactionId,
+        gateway: p.gateway,
+        amount: Number(p.amount),
+        status: p.status,
+        paymentMethod: p.paymentMethod,
+        paidAt: p.paidAt ? p.paidAt.toISOString() : null,
+      })),
+    };
+
   return (
-    <div className="max-w-xl mx-auto py-12 text-center">
-      <Card className="space-y-6">
-        <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto text-2xl">
-          ✓
+    <>
+      <ConfirmationVoucher booking={bookingData} hotelSettings={hotelSettings} />
+      {canCancel && (
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 print:hidden">
+          <div className="border border-neutral-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-semibold text-neutral-900">Need to cancel?</p>
+              <p className="text-xs text-neutral-600">{hotelSettings.cancellationPolicy}</p>
+            </div>
+            <CancelBookingButton bookingId={dbBooking.id} bookingNumber={dbBooking.bookingNumber} />
+          </div>
         </div>
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Reservation Confirmed!</h1>
-          <p className="text-xs text-slate-500 mt-1">Reference: <strong>LK-BK-2026-0842</strong></p>
-        </div>
-        <p className="text-sm text-slate-600">
-          A confirmation email and receipt has been sent to your email address. We look forward to seeing you at HotelBoss!
-        </p>
-        <div className="pt-4 border-t border-slate-100 flex justify-center gap-4">
-          <Link href="/bookings">
-            <Button variant="outline">View My Bookings</Button>
-          </Link>
-          <Link href="/">
-            <Button>Back to Home</Button>
-          </Link>
-        </div>
-      </Card>
-    </div>
+      )}
+    </>
   );
 }

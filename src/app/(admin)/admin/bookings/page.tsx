@@ -1,47 +1,102 @@
 import React from "react";
-import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
+import { db } from "@/lib/db/client";
+import { BookingsManagement } from "@/features/admin/bookings/bookings-management";
 
-export default function AdminBookingsPage() {
+export const dynamic = "force-dynamic";
+
+export const metadata = {
+  title: "Guest Reservations & Front Desk | HotellBos PMS",
+  description: "Monitor and manage hotel reservations, guest folios, and walk-in check-ins.",
+};
+
+export default async function AdminBookingsPage() {
+  let bookings: any[] = [];
+  let rooms: any[] = [];
+
+  try {
+    bookings = await db.booking.findMany({
+      include: {
+        user: true,
+        room: {
+          include: {
+            roomType: true,
+            images: { take: 1 },
+          },
+        },
+        payments: true,
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    rooms = await db.room.findMany({
+      include: {
+        roomType: true,
+      },
+      orderBy: [{ floor: "asc" }, { roomNumber: "asc" }],
+    });
+  } catch (err) {
+    console.error("Error fetching bookings in AdminBookingsPage:", err);
+  }
+
+  // Serialize Decimals and Dates for Server-Client boundary
+  const serializedBookings = bookings.map((b) => ({
+    id: b.id,
+    bookingNumber: b.bookingNumber,
+    checkInDate: b.checkInDate.toISOString(),
+    checkOutDate: b.checkOutDate.toISOString(),
+    adults: b.adults,
+    children: b.children,
+    totalNights: b.totalNights,
+    currency: b.currency,
+    subTotal: Number(b.subTotal),
+    taxAmount: Number(b.taxAmount),
+    serviceCharge: Number(b.serviceCharge),
+    totalAmount: Number(b.totalAmount),
+    status: b.status,
+    specialRequests: b.specialRequests,
+    createdAt: b.createdAt.toISOString(),
+    user: {
+      id: b.user.id,
+      firstName: b.user.firstName,
+      lastName: b.user.lastName,
+      email: b.user.email,
+      phoneNumber: b.user.phoneNumber,
+    },
+    room: {
+      id: b.room.id,
+      roomNumber: b.room.roomNumber,
+      floor: b.room.floor,
+      customPrice: b.room.customPrice ? Number(b.room.customPrice) : null,
+      roomType: {
+        id: b.room.roomType.id,
+        name: b.room.roomType.name,
+        slug: b.room.roomType.slug,
+        basePrice: Number(b.room.roomType.basePrice),
+      },
+      images: b.room.images?.map((img: any) => ({ imageUrl: img.imageUrl })) || [],
+    },
+    payments: b.payments.map((p: any) => ({
+      id: p.id,
+      amount: Number(p.amount),
+      status: p.status,
+      gateway: p.gateway,
+      paymentMethod: p.paymentMethod,
+      paidAt: p.paidAt ? p.paidAt.toISOString() : null,
+    })),
+  }));
+
+  const availableRooms = rooms.map((r) => ({
+    id: r.id,
+    roomNumber: r.roomNumber,
+    floor: r.floor,
+    price: Number(r.customPrice || r.roomType.basePrice),
+    roomTypeName: r.roomType.name,
+  }));
+
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Reservations & Bookings</h1>
-          <p className="text-xs text-slate-500 mt-1">Monitor check-ins, check-outs, and booking statuses</p>
-        </div>
-      </div>
-
-      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
-        <table className="min-w-full divide-y divide-slate-200 text-sm">
-          <thead className="bg-slate-50 text-slate-600 font-semibold">
-            <tr>
-              <th className="px-4 py-3 text-left">Booking ID</th>
-              <th className="px-4 py-3 text-left">Customer</th>
-              <th className="px-4 py-3 text-left">Room</th>
-              <th className="px-4 py-3 text-left">Stay Dates</th>
-              <th className="px-4 py-3 text-left">Amount</th>
-              <th className="px-4 py-3 text-left">Status</th>
-              <th className="px-4 py-3 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            <tr>
-              <td className="px-4 py-3 font-semibold text-slate-900">LK-BK-2026-0842</td>
-              <td className="px-4 py-3 text-slate-700">John Doe</td>
-              <td className="px-4 py-3 text-slate-600">Room 101</td>
-              <td className="px-4 py-3 text-slate-600">Nov 10 – Nov 13</td>
-              <td className="px-4 py-3 text-slate-900 font-medium">Rs. 139,177.50</td>
-              <td className="px-4 py-3"><Badge variant="success">Confirmed</Badge></td>
-              <td className="px-4 py-3 text-right">
-                <Link href="/admin/bookings/LK-BK-2026-0842" className="text-sky-600 hover:underline text-xs">
-                  Manage
-                </Link>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
+    <BookingsManagement
+      initialBookings={serializedBookings}
+      availableRooms={availableRooms}
+    />
   );
 }

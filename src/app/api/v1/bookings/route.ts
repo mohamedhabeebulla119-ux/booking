@@ -1,26 +1,14 @@
 import { NextRequest } from "next/server";
-import { createBookingSchema, bookingFilterSchema } from "@/validations/booking.schema";
 import { sendSuccess, sendError } from "@/utils/api-response";
+import { getCurrentUserSession } from "@/lib/auth/session";
+import { getCustomerBookings } from "@/features/bookings/server/customer-bookings";
 
-export async function GET(req: NextRequest) {
-  try {
-    const searchParams = Object.fromEntries(req.nextUrl.searchParams);
-    const filter = bookingFilterSchema.parse(searchParams);
+// GET /api/v1/bookings — the signed-in guest's own bookings.
+// (Staff use /api/v1/admin/bookings; new bookings go through /api/v1/customer/book.)
+export async function GET(_req: NextRequest) {
+  const session = await getCurrentUserSession();
+  if (!session) return sendError("Not authenticated", 401);
 
-    return sendSuccess([], "Bookings retrieved");
-  } catch (error: any) {
-    return sendError(error.message, 400);
-  }
-}
-
-export async function POST(req: NextRequest) {
-  try {
-    const body = await req.json();
-    const validatedData = createBookingSchema.parse(body);
-
-    // BookingService will execute reservation, calculate total and send notifications
-    return sendSuccess(validatedData, "Booking created successfully", 201);
-  } catch (error: any) {
-    return sendError(error.message, 400);
-  }
+  const bookings = await getCustomerBookings(session.userId);
+  return sendSuccess(bookings, "Bookings retrieved");
 }

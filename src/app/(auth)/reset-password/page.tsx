@@ -7,8 +7,8 @@ export default function ResetPasswordPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold text-slate-900">Set new password</h2>
-        <p className="text-xs text-slate-500 mt-1">Enter your new secure password</p>
+        <h2 className="text-xl font-bold text-neutral-900">Set new password</h2>
+        <p className="text-xs text-neutral-500 mt-1">Enter your new secure password</p>
       </div>
       <form className="space-y-4">
         <Input label="New Password" type="password" placeholder="••••••••" />
@@ -17,8 +17,8 @@ export default function ResetPasswordPage() {
           Update Password
         </Button>
       </form>
-      <div className="text-center text-xs text-slate-500">
-        <Link href="/login" className="text-sky-600 hover:underline">
+      <div className="text-center text-xs text-neutral-500">
+        <Link href="/login" className="text-brand-600 hover:underline">
           ← Back to Login
         </Link>
       </div>

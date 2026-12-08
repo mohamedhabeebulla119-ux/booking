@@ -1,25 +1,39 @@
 import React from "react";
-import { Button } from "@/components/ui/button";
+import { db } from "@/lib/db/client";
+import { AmenitiesManagement } from "@/features/admin/amenities/amenities-management";
 
-export default function AdminAmenitiesPage() {
-  return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Amenities Catalog</h1>
-          <p className="text-xs text-slate-500 mt-1">Manage features available across hotel rooms</p>
-        </div>
-        <Button size="sm">+ Add Amenity</Button>
-      </div>
+export const dynamic = "force-dynamic";
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {["High-Speed WiFi", "Ocean View Balcony", "Air Conditioning", "Private Plunge Pool", "Mini Bar", "Complimentary Breakfast"].map((amenity, i) => (
-          <div key={i} className="bg-white p-4 rounded-xl border border-slate-200 flex justify-between items-center shadow-sm">
-            <span className="text-sm font-medium text-slate-800">{amenity}</span>
-            <button className="text-xs text-rose-500 hover:underline">Remove</button>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+export const metadata = {
+  title: "Amenities Catalog | HotellBos PMS",
+  description: "Configure luxury amenities, bathroom features, and outdoor facilities for HotellBos.",
+};
+
+export default async function AdminAmenitiesPage() {
+  let amenities: any[] = [];
+
+  try {
+    amenities = await db.amenity.findMany({
+      include: {
+        _count: {
+          select: { roomAmenities: true },
+        },
+      },
+      orderBy: [{ category: "asc" }, { name: "asc" }],
+    });
+  } catch (error) {
+    console.error("Error fetching amenities in AdminAmenitiesPage:", error);
+  }
+
+  const serializedAmenities = amenities.map((a) => ({
+    id: a.id,
+    name: a.name,
+    icon: a.icon,
+    category: a.category,
+    _count: {
+      roomAmenities: a._count?.roomAmenities || 0,
+    },
+  }));
+
+  return <AmenitiesManagement initialAmenities={serializedAmenities} />;
 }

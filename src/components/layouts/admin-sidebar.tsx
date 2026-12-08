@@ -1,41 +1,94 @@
+"use client";
+
 import React from "react";
 import Link from "next/link";
+import { Logo } from "@/components/common/logo";
+import { usePathname } from "next/navigation";
+import {
+  LayoutDashboard,
+  BedDouble,
+  Coffee,
+  CalendarCheck,
+  Users,
+  CreditCard,
+  Star,
+  BarChart3,
+  Settings,
+  ExternalLink,
+  ShieldCheck,
+  Check,
+} from "lucide-react";
 
 export const AdminSidebar: React.FC = () => {
+  const pathname = usePathname();
+
   const menuItems = [
-    { label: "Dashboard", href: "/admin" },
-    { label: "Rooms", href: "/admin/rooms" },
-    { label: "Room Types", href: "/admin/room-types" },
-    { label: "Amenities", href: "/admin/amenities" },
-    { label: "Bookings", href: "/admin/bookings" },
-    { label: "Customers", href: "/admin/customers" },
-    { label: "Payments", href: "/admin/payments" },
-    { label: "Reviews", href: "/admin/reviews" },
-    { label: "Reports", href: "/admin/reports" },
-    { label: "Settings", href: "/admin/settings" },
+    { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
+    { label: "Room Inventory", href: "/admin/rooms", icon: BedDouble },
+    { label: "Room Types", href: "/admin/room-types", icon: Check },
+    { label: "Amenities", href: "/admin/amenities", icon: Coffee },
+    { label: "Bookings", href: "/admin/bookings", icon: CalendarCheck },
+    { label: "Guests & CRM", href: "/admin/customers", icon: Users },
+    { label: "Payments", href: "/admin/payments", icon: CreditCard },
+    { label: "Guest Reviews", href: "/admin/reviews", icon: Star },
+    { label: "Reports & Analytics", href: "/admin/reports", icon: BarChart3 },
+    { label: "Hotel Settings", href: "/admin/settings", icon: Settings },
   ];
 
   return (
-    <aside className="w-64 bg-slate-900 text-slate-200 min-h-screen p-4 flex flex-col justify-between">
+    <aside className="w-64 bg-white text-neutral-600 min-h-screen p-4 flex flex-col justify-between border-r border-neutral-200 shrink-0">
       <div>
-        <div className="text-xl font-bold text-white px-2 py-4 mb-4 border-b border-slate-800">
-          Admin Portal
+        {/* Brand Header */}
+        <div className="px-3 py-4 mb-5 border-b border-neutral-200 flex items-center justify-between">
+          <Logo href="/admin" subtitle="Hotel admin" />
         </div>
+
+        {/* Menu Items */}
         <nav className="space-y-1">
-          {menuItems.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="block px-3 py-2 rounded-lg text-sm font-medium hover:bg-slate-800 hover:text-white transition-colors"
-            >
-              {item.label}
-            </Link>
-          ))}
+          {menuItems.map((item) => {
+            const Icon = item.icon;
+            const isActive =
+              item.href === "/admin"
+                ? pathname === "/admin"
+                : pathname.startsWith(item.href);
+
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-xs font-bold tracking-wide transition-all ${
+                  isActive
+                    ? "bg-brand-600 text-white shadow-md "
+                    : "text-neutral-500 hover:text-neutral-900 hover:bg-neutral-50"
+                }`}
+              >
+                <Icon className={`w-4 h-4 ${isActive ? "text-neutral-900" : "text-neutral-500"}`} />
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
         </nav>
       </div>
-      <div className="pt-4 border-t border-slate-800">
-        <Link href="/" className="block px-3 py-2 text-xs text-slate-400 hover:text-white">
-          ← Back to Website
+
+      {/* Footer / Back Link */}
+      <div className="pt-4 border-t border-neutral-200 space-y-2.5">
+        <div className="px-3 py-2.5 bg-neutral-50 rounded-xl border border-neutral-200 flex items-center space-x-3">
+          <div className="w-8 h-8 rounded-full bg-brand-600/20 text-brand-600 flex items-center justify-center text-xs font-bold">
+            AD
+          </div>
+          <div className="flex flex-col overflow-hidden">
+            <span className="text-xs font-bold text-neutral-900 truncate">Administrator</span>
+            <span className="text-[10px] text-neutral-500 truncate">hotellbos.com</span>
+          </div>
+        </div>
+
+        <Link
+          href="/"
+          target="_blank"
+          className="flex items-center justify-between px-3 py-2 text-xs font-semibold text-neutral-500 hover:text-neutral-900 hover:bg-neutral-50 rounded-xl transition-colors"
+        >
+          <span>View Live Website</span>
+          <ExternalLink className="w-3.5 h-3.5 text-neutral-500" />
         </Link>
       </div>
     </aside>

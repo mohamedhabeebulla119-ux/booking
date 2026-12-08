@@ -6,11 +6,11 @@ export default function CustomerProfilePage() {
   return (
     <div className="max-w-2xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Profile & Preferences</h1>
-        <p className="text-xs text-slate-500 mt-1">Manage personal information and contact settings</p>
+        <h1 className="text-2xl font-bold text-neutral-900">Profile & Preferences</h1>
+        <p className="text-xs text-neutral-500 mt-1">Manage personal information and contact settings</p>
       </div>
 
-      <div className="bg-white p-6 rounded-xl border border-slate-200 space-y-4">
+      <div className="bg-white p-6 rounded-xl border border-neutral-200 space-y-4">
         <div className="grid grid-cols-2 gap-4">
           <Input label="First Name" defaultValue="John" />
           <Input label="Last Name" defaultValue="Doe" />

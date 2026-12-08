@@ -9,7 +9,10 @@ export const roomFilterSchema = z.object({
   minPrice: z.coerce.number().min(0).optional(),
   maxPrice: z.coerce.number().min(0).optional(),
   roomTypeId: z.string().uuid().optional(),
-  amenityIds: z.union([z.string().uuid(), z.array(z.string().uuid())]).optional(),
+  amenityIds: z
+    .union([z.string().uuid(), z.array(z.string().uuid())])
+    .transform((v) => (Array.isArray(v) ? v : [v]))
+    .optional(),
   page: z.coerce.number().min(1).default(1),
   limit: z.coerce.number().min(1).max(50).default(10),
 });

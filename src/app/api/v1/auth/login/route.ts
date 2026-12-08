@@ -1,18 +1,33 @@
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { authService } from "@/services/auth.service";
 import { loginSchema } from "@/validations/auth.schema";
-import { sendSuccess, sendError } from "@/utils/api-response";
+import { authConfig } from "@/config/auth.config";
+import { sendError } from "@/utils/api-response";
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const validatedData = loginSchema.parse(body);
 
-    // Business logic will be handled by AuthService in the auth step
-    return sendSuccess(
-      { message: "Authentication controller ready for service implementation", email: validatedData.email },
-      "Login endpoint ready"
-    );
+    const result = await authService.login(validatedData);
+
+    const res = NextResponse.json({
+      success: true,
+      data: result,
+      message: "Logged in successfully",
+    });
+
+    res.cookies.set(authConfig.cookieName, result.token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      maxAge: 7 * 24 * 60 * 60,
+      path: "/",
+    });
+
+    return res;
   } catch (error: any) {
-    return sendError(error.message || "Invalid request payload", 400);
+    return sendError(error.message || "Invalid credentials", 400);
   }
 }
+

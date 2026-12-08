@@ -11,7 +11,7 @@ export const CurrencySelector: React.FC = () => {
     <select
       value={selected}
       onChange={(e) => setSelected(e.target.value as CurrencyCode)}
-      className="text-xs font-medium bg-slate-100 border border-slate-200 rounded-md px-2 py-1 text-slate-700 focus:outline-none focus:ring-1 focus:ring-sky-500"
+      className="text-xs font-medium bg-neutral-100 border border-neutral-200 rounded-md px-2 py-1 text-neutral-700 focus:outline-none focus:ring-1 focus:ring-brand-500"
     >
       {Object.values(currencyConfig.supportedCurrencies).map((curr) => (
         <option key={curr.code} value={curr.code}>

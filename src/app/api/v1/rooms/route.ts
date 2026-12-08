@@ -1,14 +1,15 @@
 import { NextRequest } from "next/server";
 import { roomFilterSchema, createRoomSchema } from "@/validations/room.schema";
-import { sendSuccess, sendError } from "@/utils/api-response";
+import { sendSuccess, sendPaginated, sendError } from "@/utils/api-response";
+import { roomService } from "@/services/room.service";
 
 export async function GET(req: NextRequest) {
   try {
     const searchParams = Object.fromEntries(req.nextUrl.searchParams);
     const filter = roomFilterSchema.parse(searchParams);
 
-    // Business logic to be delegated to RoomService
-    return sendSuccess([], "Rooms retrieved successfully");
+    const result = await roomService.getRooms(filter);
+    return sendPaginated(result.items, result.pagination, "Rooms retrieved successfully");
   } catch (error: any) {
     return sendError(error.message, 400);
   }
@@ -19,7 +20,8 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const validatedData = createRoomSchema.parse(body);
 
-    return sendSuccess(validatedData, "Room created successfully", 201);
+    const newRoom = await roomService.createRoom(validatedData);
+    return sendSuccess(newRoom, "Room created successfully", 201);
   } catch (error: any) {
     return sendError(error.message, 400);
   }

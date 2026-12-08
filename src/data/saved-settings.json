@@ -1,0 +1,23 @@
+{
+  "hotelName": "HOTELLBOS",
+  "tagline": "Luxury Beachfront Hotel & Resort",
+  "domain": "hotellbos.com",
+  "contactEmail": "mohamedhabeebulla119@gmail.com",
+  "contactPhone": "+94 776795596",
+  "address": "Trincomalee, Eastern Province, Sri Lanka",
+  "currency": "USD",
+  "enableVat": false,
+  "vatPercentage": 0,
+  "enableServiceCharge": false,
+  "serviceChargePercentage": 0,
+  "enableCityTax": false,
+  "cityTaxAmount": 0,
+  "taxPricingMode": "INCLUDED",
+  "checkInTime": "14:00",
+  "checkOutTime": "11:00",
+  "minStayNights": 1,
+  "maxStayNights": 30,
+  "cancellationPolicy": "Free cancellation up to 48 hours prior to arrival.",
+  "cancellationHours": 48,
+  "facilities": []
+}

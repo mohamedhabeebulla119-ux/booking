@@ -10,7 +10,7 @@ export const LoadingSpinner: React.FC<{ size?: "sm" | "md" | "lg" }> = ({ size =
   return (
     <div className="flex justify-center items-center py-6">
       <div
-        className={`${sizeMap[size]} border-sky-600 border-t-transparent rounded-full animate-spin`}
+        className={`${sizeMap[size]} border-brand-600 border-t-transparent rounded-full animate-spin`}
       />
     </div>
   );

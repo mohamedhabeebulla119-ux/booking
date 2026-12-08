@@ -23,20 +23,20 @@ export const BookingSummary: React.FC<BookingSummaryProps> = ({
   total,
 }) => {
   return (
-    <div className="bg-slate-50 rounded-xl p-5 border border-slate-200 space-y-4">
-      <h3 className="font-semibold text-slate-900 border-b border-slate-200 pb-2">
+    <div className="bg-neutral-50 rounded-xl p-5 border border-neutral-200 space-y-4">
+      <h3 className="font-semibold text-neutral-900 border-b border-neutral-200 pb-2">
         Reservation Summary
       </h3>
-      <div className="text-sm space-y-2 text-slate-600">
-        <div className="flex justify-between font-medium text-slate-800">
+      <div className="text-sm space-y-2 text-neutral-600">
+        <div className="flex justify-between font-medium text-neutral-800">
           <span>{roomName}</span>
           <span>{nights} {nights === 1 ? "night" : "nights"}</span>
         </div>
-        <div className="flex justify-between text-xs text-slate-500">
+        <div className="flex justify-between text-xs text-neutral-500">
           <span>Check-in: {checkIn}</span>
           <span>Check-out: {checkOut}</span>
         </div>
-        <div className="border-t border-slate-200 pt-2 flex justify-between">
+        <div className="border-t border-neutral-200 pt-2 flex justify-between">
           <span>Subtotal</span>
           <span>{formatCurrency(subTotal)}</span>
         </div>
@@ -48,9 +48,9 @@ export const BookingSummary: React.FC<BookingSummaryProps> = ({
           <span>Taxes (VAT + SSCL)</span>
           <span>{formatCurrency(taxAmount)}</span>
         </div>
-        <div className="border-t border-slate-200 pt-2 flex justify-between font-bold text-base text-slate-900">
+        <div className="border-t border-neutral-200 pt-2 flex justify-between font-bold text-base text-neutral-900">
           <span>Total Amount</span>
-          <span className="text-sky-600">{formatCurrency(total)}</span>
+          <span className="text-brand-600">{formatCurrency(total)}</span>
         </div>
       </div>
     </div>

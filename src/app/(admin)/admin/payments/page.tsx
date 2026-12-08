@@ -1,38 +1,88 @@
 import React from "react";
-import { Badge } from "@/components/ui/badge";
+import { db } from "@/lib/db/client";
+import { PaymentsManagement } from "@/features/admin/payments/payments-management";
 
-export default function AdminPaymentsPage() {
+export const dynamic = "force-dynamic";
+
+export const metadata = {
+  title: "Payment Transactions & Financial Ledger | HotellBos PMS",
+  description: "Audit guest room payments, credit card authorizations, and settlement vouchers.",
+};
+
+export default async function AdminPaymentsPage() {
+  let payments: any[] = [];
+  let bookings: any[] = [];
+
+  try {
+    payments = await db.payment.findMany({
+      include: {
+        booking: {
+          include: {
+            user: true,
+            room: {
+              include: {
+                roomType: true,
+              },
+            },
+          },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    bookings = await db.booking.findMany({
+      include: {
+        user: true,
+      },
+      orderBy: { createdAt: "desc" },
+    });
+  } catch (err) {
+    console.error("Error fetching payments in AdminPaymentsPage:", err);
+  }
+
+  const serializedPayments = payments.map((p) => ({
+    id: p.id,
+    transactionId: p.transactionId,
+    gateway: p.gateway,
+    amount: Number(p.amount),
+    currency: p.currency,
+    status: p.status,
+    paymentMethod: p.paymentMethod,
+    paidAt: p.paidAt ? p.paidAt.toISOString() : null,
+    createdAt: p.createdAt.toISOString(),
+    booking: {
+      id: p.booking?.id || "",
+      bookingNumber: p.booking?.bookingNumber || "N/A",
+      checkInDate: p.booking?.checkInDate ? p.booking.checkInDate.toISOString() : "",
+      checkOutDate: p.booking?.checkOutDate ? p.booking.checkOutDate.toISOString() : "",
+      totalAmount: p.booking?.totalAmount ? Number(p.booking.totalAmount) : 0,
+      user: {
+        firstName: p.booking?.user?.firstName || "Guest",
+        lastName: p.booking?.user?.lastName || "Customer",
+        email: p.booking?.user?.email || "",
+      },
+      room: p.booking?.room
+        ? {
+            roomNumber: p.booking.room.roomNumber,
+            roomType: {
+              name: p.booking.room.roomType?.name || "Suite",
+            },
+          }
+        : undefined,
+    },
+  }));
+
+  const pendingBookings = bookings.map((b) => ({
+    id: b.id,
+    bookingNumber: b.bookingNumber,
+    guestName: `${b.user?.firstName || "Guest"} ${b.user?.lastName || ""}`,
+    totalAmount: Number(b.totalAmount),
+  }));
+
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Payment Transactions</h1>
-        <p className="text-xs text-slate-500 mt-1">Audit transactions, PayHere & Stripe settlement records</p>
-      </div>
-
-      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
-        <table className="min-w-full divide-y divide-slate-200 text-sm">
-          <thead className="bg-slate-50 text-slate-600 font-semibold">
-            <tr>
-              <th className="px-4 py-3 text-left">Transaction ID</th>
-              <th className="px-4 py-3 text-left">Booking Ref</th>
-              <th className="px-4 py-3 text-left">Gateway</th>
-              <th className="px-4 py-3 text-left">Amount</th>
-              <th className="px-4 py-3 text-left">Status</th>
-              <th className="px-4 py-3 text-right">Date</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            <tr>
-              <td className="px-4 py-3 font-semibold text-slate-900">PH_32001928</td>
-              <td className="px-4 py-3 text-slate-600">LK-BK-2026-0842</td>
-              <td className="px-4 py-3 text-slate-600 uppercase font-medium text-xs">PayHere</td>
-              <td className="px-4 py-3 text-slate-900 font-medium">Rs. 139,177.50</td>
-              <td className="px-4 py-3"><Badge variant="success">Completed</Badge></td>
-              <td className="px-4 py-3 text-right text-xs text-slate-500">Oct 05, 2026</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
+    <PaymentsManagement
+      initialPayments={serializedPayments}
+      pendingBookings={pendingBookings}
+    />
   );
 }

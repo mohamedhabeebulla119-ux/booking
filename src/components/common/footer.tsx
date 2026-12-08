@@ -1,41 +1,59 @@
+"use client";
+
 import React from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Logo } from "@/components/common/logo";
+import { useHotelInfo } from "@/features/settings/use-hotel-info";
 import { siteConfig } from "@/config/site.config";
 
 export const Footer: React.FC = () => {
+  const pathname = usePathname();
+  const hotel = useHotelInfo(); // contact details from admin Settings
+
+  // The home page has its own full-screen hero instead
+  if (pathname === "/") return null;
+
   return (
-    <footer className="bg-slate-900 text-slate-300 py-12">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-8">
+    <footer className="bg-white text-neutral-600 pt-14 pb-10 border-t border-neutral-200">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-3 gap-10">
         <div>
-          <h3 className="text-white font-bold text-lg mb-3">{siteConfig.name}</h3>
-          <p className="text-sm text-slate-400 mb-2">{siteConfig.description}</p>
-          <p className="text-xs text-slate-500">{siteConfig.location.address}</p>
+          <div className="mb-4">
+            <Logo />
+          </div>
+          {hotel?.address && <p className="text-xs text-neutral-600 leading-relaxed">{hotel.address}</p>}
         </div>
+
         <div>
-          <h4 className="text-white font-semibold text-sm mb-3">Quick Links</h4>
-          <ul className="space-y-2 text-sm">
-            <li><Link href="/rooms" className="hover:text-white">Our Rooms</Link></li>
-            <li><Link href="/about" className="hover:text-white">About Us</Link></li>
-            <li><Link href="/contact" className="hover:text-white">Contact & Location</Link></li>
+          <h4 className="text-neutral-900 font-bold text-xs uppercase tracking-wide mb-4">Pages</h4>
+          <ul className="space-y-2.5 text-xs text-neutral-600">
+            <li><Link href="/rooms" className="hover:text-brand-600 transition-colors">Rooms &amp; prices</Link></li>
+            <li><Link href="/about" className="hover:text-brand-600 transition-colors">About</Link></li>
+            <li><Link href="/contact" className="hover:text-brand-600 transition-colors">Contact</Link></li>
+            <li><Link href="/bookings" className="hover:text-brand-600 transition-colors">My bookings</Link></li>
           </ul>
         </div>
+
         <div>
-          <h4 className="text-white font-semibold text-sm mb-3">Customer Support</h4>
-          <ul className="space-y-2 text-sm">
-            <li>Phone: {siteConfig.contact.phone}</li>
-            <li>Email: {siteConfig.contact.email}</li>
-            <li>WhatsApp: {siteConfig.contact.whatsapp}</li>
+          <h4 className="text-neutral-900 font-bold text-xs uppercase tracking-wide mb-4">Contact</h4>
+          <ul className="space-y-2 text-xs text-neutral-600">
+            {hotel?.contactPhone && (
+              <li>
+                Phone: <a href={`tel:${hotel.contactPhone.replace(/\s/g, "")}`} className="hover:text-brand-600">{hotel.contactPhone}</a>
+              </li>
+            )}
+            {hotel?.contactEmail && (
+              <li>
+                Email: <a href={`mailto:${hotel.contactEmail}`} className="hover:text-brand-600">{hotel.contactEmail}</a>
+              </li>
+            )}
+            {hotel?.cancellationPolicy && <li className="pt-2 text-neutral-500">{hotel.cancellationPolicy}</li>}
           </ul>
-        </div>
-        <div>
-          <h4 className="text-white font-semibold text-sm mb-3">Sri Lanka Tourism</h4>
-          <p className="text-xs text-slate-400">
-            Registered with Sri Lanka Tourism Development Authority (SLTDA).
-          </p>
         </div>
       </div>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 pt-8 border-t border-slate-800 text-xs text-slate-500 text-center">
-        © {new Date().getFullYear()} {siteConfig.name}. All rights reserved.
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 pt-6 border-t border-neutral-200 text-xs text-neutral-500">
+        <p>© {new Date().getFullYear()} {siteConfig.name} ({siteConfig.domain})</p>
       </div>
     </footer>
   );

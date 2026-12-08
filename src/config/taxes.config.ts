@@ -1,12 +1,28 @@
+import { getHotelSettings } from "./hotel-settings";
+
 /**
- * Sri Lanka Hospitality Tax & Service Charges
- * VAT (Value Added Tax)
- * SSCL (Social Security Contribution Levy)
- * Standard Hotel Service Charge
+ * Dynamic Hotel Surcharges & Taxes
+ * Configured exclusively by the Hotel Administrator in /admin/settings.
  */
+export const getActiveTaxConfig = () => {
+  const settings = getHotelSettings();
+  return {
+    serviceChargePercentage: settings.enableServiceCharge ? Number(settings.serviceChargePercentage) : 0,
+    vatPercentage: settings.enableVat ? Number(settings.vatPercentage) : 0,
+    cityTaxAmount: settings.enableCityTax ? Number(settings.cityTaxAmount) : 0,
+    taxPricingMode: settings.taxPricingMode,
+    currency: settings.currency,
+  };
+};
+
+// Backwards-compatible export
 export const taxConfig = {
-  serviceChargePercentage: 10.0, // 10% Hotel Service Charge
-  vatPercentage: 18.0,          // 18% Sri Lanka VAT
-  ssclPercentage: 2.5,          // 2.5% SSCL
-  tourismDevelopmentLevy: 1.0,  // 1% TDL
+  get serviceChargePercentage() {
+    return getActiveTaxConfig().serviceChargePercentage;
+  },
+  get vatPercentage() {
+    return getActiveTaxConfig().vatPercentage;
+  },
+  ssclPercentage: 0,
+  tourismDevelopmentLevy: 0,
 };

@@ -5,7 +5,7 @@ export const Card: React.FC<{ children: React.ReactNode; className?: string }> =
   className = "",
 }) => {
   return (
-    <div className={`bg-white rounded-xl border border-slate-200 shadow-sm p-6 ${className}`}>
+    <div className={`bg-white rounded-xl border border-neutral-200 shadow-sm p-6 ${className}`}>
       {children}
     </div>
   );

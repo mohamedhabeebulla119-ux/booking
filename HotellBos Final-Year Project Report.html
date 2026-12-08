@@ -1,0 +1,1157 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>HotellBos Final-Year Project Report</title><style>@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;background:#eae8eb;color:#272025;font:12pt/1.55 Georgia,serif}.sheet{background:white;width:210mm;height:296mm;margin:12px auto;padding:16mm 19mm 15mm;position:relative;break-after:page}.sheet:last-child{break-after:auto}.k,footer{font:9pt Arial,sans-serif;letter-spacing:.08em;color:#772044}.k{border-bottom:1px solid #d7a9ba;padding-bottom:4mm}h1{font-size:24pt;line-height:1.15;margin:8mm 0 6mm}h2{font-size:20pt;line-height:1.35;max-width:140mm;margin:16mm 0}p{margin:0 0 5mm}table{border-collapse:collapse;width:100%;font:9pt/1.25 Arial,sans-serif}th,td{border:1px solid #e2d7dc;padding:1.6mm 2mm;text-align:left;vertical-align:top;overflow-wrap:anywhere}th{background:#f5e8ee}pre{font:9pt/1.35 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:#f7f4f6;padding:4mm}.code{font-size:8pt;line-height:1.2}.source{font:9pt Consolas,monospace;overflow-wrap:anywhere}footer{position:absolute;bottom:10mm;left:19mm;right:19mm;border-top:1px solid #d7a9ba;padding-top:2mm;display:flex;justify-content:space-between}a{color:#772044}li{margin-bottom:2mm}@media print{body{background:white}.sheet{margin:0}}</style><main><section class="sheet" id="p1"><div class="k">FRONT MATTER</div><h1>HotellBos</h1><h2>Design and Implementation of a Hotel Reservation and Front-Desk Management System</h2><p>Final-Year Project Report</p><p>[University] · [Faculty / Department]</p><p>[Degree Programme]</p><p>[Student Name] · [Registration Number]</p><p>Supervisor: [Supervisor Name]</p><p>Academic year: [Academic Year]</p><p>Trincomalee, Sri Lanka</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>1 / 100</span></footer></section><section class="sheet" id="p2"><div class="k">FRONT MATTER</div><h1>Abstract</h1><p>HotellBos is a single-property hotel reservation system that connects a guest booking website with hotel inventory and front-desk administration. The customer catalog displays room information and date-sensitive availability from PostgreSQL. Guests verify an email address in checkout, place a pay-at-property booking and receive a private voucher link. Staff maintain room records and process bookings, payments and review moderation.</p><p>The application uses Next.js, React, TypeScript and Prisma. This report documents requirements, system structure, implementation decisions, available development evidence and a procedure for repeatable acceptance testing.</p><p>Keywords: hotel reservations, room inventory, email verification, PostgreSQL.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>2 / 100</span></footer></section><section class="sheet" id="p3"><div class="k">FRONT MATTER</div><h1>Contents</h1><table><tr><th>Section</th><th>Pages</th></tr><tr><td>Front matter</td><td>1–4</td></tr><tr><td>Introduction</td><td>5–7</td></tr><tr><td>Background</td><td>8</td></tr><tr><td>Methodology</td><td>9</td></tr><tr><td>Requirements</td><td>10–13</td></tr><tr><td>Design</td><td>14–20</td></tr><tr><td>Implementation</td><td>21–26</td></tr><tr><td>Evaluation</td><td>27–30</td></tr><tr><td>Operations</td><td>31–33</td></tr><tr><td>Conclusion</td><td>34</td></tr><tr><td>Design appendix</td><td>35–36</td></tr><tr><td>Data dictionary</td><td>37–52</td></tr><tr><td>Interface catalogue</td><td>53–62</td></tr><tr><td>Evaluation appendix</td><td>63–66</td></tr><tr><td>References</td><td>67</td></tr><tr><td>Source appendix</td><td>68–100</td></tr></table><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>3 / 100</span></footer></section><section class="sheet" id="p4"><div class="k">FRONT MATTER</div><h1>Submission details</h1><table><tr><th>Item</th><th>Entry</th></tr><tr><td>Institution</td><td>[University and Department]</td></tr><tr><td>Student</td><td>[Name and Registration Number]</td></tr><tr><td>Supervisor</td><td>[Supervisor Name]</td></tr><tr><td>Contributors</td><td>[Describe verified contributions]</td></tr><tr><td>Declaration</td><td>[Insert the institution’s approved declaration and assistance disclosure]</td></tr><tr><td>Submission date</td><td>[Approved submission date]</td></tr></table><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>4 / 100</span></footer></section><section class="sheet" id="p5"><div class="k">INTRODUCTION</div><h1>Problem definition</h1><p>A direct hotel reservation involves agreeing on room characteristics, dates, occupancy, rates and contact details before allocating physical inventory. Maintaining these details in separate conversations can create disagreement over what was promised or whether a room remains free. HotellBos brings room discovery and front-desk operations into a single application for a hotel in Trincomalee, Sri Lanka.</p><p>The system supports a guest-facing workflow and a separate administrative workflow. The guest compares room options, verifies an email address and requests a reservation. Hotel staff maintain inventory, confirm reservations, register arrivals, record payments and close stays. The central engineering concern is that all of these operations refer to consistent booking and room records.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>5 / 100</span></footer></section><section class="sheet" id="p6"><div class="k">INTRODUCTION</div><h1>Objectives and success criteria</h1><p>The primary objective is to support a traceable reservation from a public room listing through checkout, hotel confirmation and guest follow-up. A second objective is to give hotel staff control over the information displayed publicly, including photographs, amenities, prices and room capacity.</p><p>Success can be demonstrated by creating an inventory record, finding an eligible room for a date range, booking it with a verified guest email and observing the corresponding reservation in the admin interface. A second request for the same final room on overlapping dates should receive an availability error. The guest should be able to retrieve the booking and cancel where the hotel policy allows.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>6 / 100</span></footer></section><section class="sheet" id="p7"><div class="k">INTRODUCTION</div><h1>Project scope</h1><p>The application addresses one hotel. A room type holds common details and physical rooms carry their own inventory attributes. The current checkout accepts payment at the property. Staff can maintain payment records for amounts collected at the desk.</p><p>Online card payment, multi-property routing, automated channel management and external accounting synchronization are outside the evaluated reservation workflow. PayHere can be integrated in a subsequent phase using verified provider callbacks and reconciliation before a booking is marked paid.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>7 / 100</span></footer></section><section class="sheet" id="p8"><div class="k">BACKGROUND</div><h1>Comparative design choices</h1><p>A static site can present photographs and contact information, while the hotel would still have to confirm inventory manually. A hotel portal with shared PostgreSQL inventory can resolve availability against overlapping reservations and present an administrative record immediately after booking.</p><p>A client-only checkout would have to trust guest-supplied values. HotellBos instead treats browser values as requests and calculates reservation amounts from the room and hotel rules on the server. The resulting record can be compared with the displayed quote during acceptance testing.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>8 / 100</span></footer></section><section class="sheet" id="p9"><div class="k">METHODOLOGY</div><h1>Iterative development</h1><p>The development history followed a series of feature increments: local database setup, public room catalog, administration, booking workflow, room specifications, review moderation and checkout email verification. The increment approach allowed the customer and admin flows to be checked together after changes to the data model.</p><p>A representative iteration began with a discrepancy between sample room listings and the database. Replacing static catalog data with inventory derived from Prisma resolved that mismatch and made room creation and edits visible to the guest. This report uses repository inspection and recorded local checks as evidence. It makes no claim that a formal user study was conducted.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>9 / 100</span></footer></section><section class="sheet" id="p10"><div class="k">REQUIREMENTS</div><h1>Stakeholders and roles</h1><p>Guests need accurate availability, a clear price and a booking reference they can retrieve. Front-desk staff need reservations, room status and payment information for arrivals and departures. An administrator maintains room types, amenities, photos and policy settings.</p><p>Guest-facing operations authorize against a verified guest session or, for specific voucher operations, the private link. Administrative routes enforce staff-level access. A reservation placed by a visitor and a walk-in reservation are distinct entry points that share physical inventory.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>10 / 100</span></footer></section><section class="sheet" id="p11"><div class="k">REQUIREMENTS</div><h1>Guest functional requirements</h1><p>FR-01: Browse room options for selected dates and occupancy. FR-02: Show administrator-entered attributes and uploaded photographs. FR-03: Collect guest details and verify email ownership through a one-time code in checkout. FR-04: Obtain a server-calculated reservation total and create a pay-at-hotel booking.</p><p>FR-05: Provide a voucher and send a booking email. FR-06: Retrieve and cancel eligible bookings using the private email link or verified guest access. FR-07: Permit a review for a completed stay and display it publicly after approval. Each requirement maps to a demonstrable transition rather than a static page.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>11 / 100</span></footer></section><section class="sheet" id="p12"><div class="k">REQUIREMENTS</div><h1>Administrative requirements</h1><p>FR-08: Authenticate staff and load the admin dashboard. FR-09: Maintain amenities, room types, physical rooms and photographs. FR-10: Search reservations and record lifecycle transitions. FR-11: Create a walk-in reservation subject to the same property inventory.</p><p>FR-12: Record front-desk payments and print receipts. FR-13: Moderate guest reviews. FR-14: Configure times, stay boundaries and cancellation terms. FR-15: Summarize operational data and provide a CSV export. An administrator should add master data before performing a booking demonstration.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>12 / 100</span></footer></section><section class="sheet" id="p13"><div class="k">REQUIREMENTS</div><h1>Quality attributes</h1><p>Correctness depends on preventing overlapping allocations and preserving the booking&#x27;s stored financial amounts. Usability depends on simple controls and a guest flow without a separate registration step. Maintainability depends on reading policy values from a central settings source and keeping data access behind server code.</p><p>Operational acceptance should include a phone-sized layout check, readable error messages, persistence across a restart and restoration from backup. Responsiveness and throughput should be measured with a controlled workload before making numeric performance claims.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>13 / 100</span></footer></section><section class="sheet" id="p14"><div class="k">DESIGN</div><h1>Application architecture</h1><p>HotellBos uses Next.js App Router and React. Route groups organize public, customer, authentication and administrative screens. Server route handlers expose application operations under a versioned API prefix. TypeScript expresses application contracts and Prisma maps server-side queries to PostgreSQL.</p><p>The browser requests room listings and submits booking input. The server checks identity, stay dates and inventory, computes pricing and stores the reservation. An email provider delivers the code and booking information independently of the rendering layer. Tailwind CSS supports consistent white surfaces and pink action accents.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>14 / 100</span></footer></section><section class="sheet" id="p15"><div class="k">DESIGN</div><h1>Context and responsibility boundaries</h1><p>The guest and staff browser are the principal interaction points. PostgreSQL stores business records and SMTP transports messages. The application mediates both. A guest does not receive database credentials and an email transport does not determine the reservation price.</p><p>A useful context diagram is Guest or Staff → Next.js application → PostgreSQL, with a separate Next.js application → SMTP → Guest mailbox path. Uploaded photos follow an administration route and are displayed with room details. Deployment should preserve those separate storage and delivery responsibilities.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>15 / 100</span></footer></section><section class="sheet" id="p16"><div class="k">DESIGN</div><h1>Data relationships</h1><p>A Role has many Users. A RoomType has many physical Rooms. A Room has many RoomImages and may possess multiple Amenities through RoomAmenity. A User and a Room each have many Bookings. A Booking may have multiple Payments and at most one Review.</p><p>The separation supports two views of the same property. Guests compare sellable room options while staff manage numbered rooms. The join model prevents duplicate assignments of a single amenity to one room. Booking and payment are stored separately because a reservation can precede collection.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>16 / 100</span></footer></section><section class="sheet" id="p17"><div class="k">DESIGN</div><h1>Availability and booking dates</h1><p>A stay is a half-open interval beginning on check-in and ending on check-out. Two stays conflict when the existing check-in precedes the requested check-out and the existing check-out follows the requested check-in. A room released on a check-out date can therefore be offered for a later arrival on that date, subject to operational status.</p><p>Maintenance and out-of-service rooms are excluded from sellable stock. The guest booking handler resolves the requested room option to eligible physical rooms and rechecks overlapping active reservations in a serializable transaction. The catalog is a snapshot and must be refreshed after conflicts.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>17 / 100</span></footer></section><section class="sheet" id="p18"><div class="k">DESIGN</div><h1>Option grouping and pricing</h1><p>The catalog groups rooms of the same type using effective price, effective size and assigned amenities. A physical-room override takes precedence over the type rate. The option displayed to a guest represents rooms that can satisfy the same selected configuration.</p><p>A two-night stay at an illustrative nightly rate of 60 yields a room subtotal of 120 in the configured currency. The server derives nights from validated dates and applies the configured tax and service settings. These values are persisted for subsequent vouchers and records. The example is illustrative, not property pricing.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>18 / 100</span></footer></section><section class="sheet" id="p19"><div class="k">DESIGN</div><h1>Reservation lifecycle</h1><p>The online pay-at-property flow creates a pending reservation. Staff may confirm pending bookings, check in confirmed guests and check out checked-in guests. Pending and confirmed bookings can be cancelled under the appropriate actor and rules. Completed or cancelled bookings are historical records.</p><p>Booking status and room status describe different facts. The reservation tracks the stay. The room stock record determines whether a physical room is currently sellable. A check-out can move a room to maintenance for housekeeping, after which staff set it back to available.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>19 / 100</span></footer></section><section class="sheet" id="p20"><div class="k">DESIGN</div><h1>Email and cancellation policy</h1><p>The checkout verification dialog sends a six-digit code to the submitted email. After validation, the browser proceeds in an authenticated guest session. The booking email carries the reference, dates, total and a private voucher link.</p><p>The cancellation cutoff is a number of hours before scheduled check-in. A 48-hour cutoff for a 20 December 14:00 arrival is 18 December 14:00 in the intended hotel timezone. The current time calculation should be tested against Asia/Colombo at the cutoff boundary, because the helper sets hours on a UTC date.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>20 / 100</span></footer></section><section class="sheet" id="p21"><div class="k">IMPLEMENTATION</div><h1>Room presentation</h1><p>The catalog and detail pages obtain active inventory from the public room service. Optional room size and bed details are rendered when supplied. Displayed room specifications come from the room&#x27;s amenity assignments. An unillustrated room uses a clearly labelled placeholder.</p><p>This design prevents a stock image or inferred view from being presented as a real feature. Staff should create an amenity first, then attach it to the physical room. Shared facilities belong in hotel settings and have a different meaning from room-specific amenities.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>21 / 100</span></footer></section><section class="sheet" id="p22"><div class="k">IMPLEMENTATION</div><h1>Checkout and email ownership</h1><p>The guest selects a room, enters contact information and accepts the booking terms. The email dialog offers code submission, correction of the address and resend. The booking route requires a session, blocks staff sessions on the public booking path and associates the reservation with the session&#x27;s guest record.</p><p>Payment is collected at the hotel. The booking endpoint rejects other payment methods in the current checkout flow. Staff confirm the request after reviewing it. A booking email should use the property&#x27;s accessible base URL so the management link can be opened from the recipient&#x27;s device.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>22 / 100</span></footer></section><section class="sheet" id="p23"><div class="k">IMPLEMENTATION</div><h1>Private booking access</h1><p>A voucher can be opened through the link included in the booking email. Where status and cancellation window permit, the page exposes a cancellation action. The guest dashboard also provides authenticated access to booking history.</p><p>The link acts as a bearer credential. Production design should use a dedicated, purpose-scoped opaque token with expiry and revocation. A booking reference intended for customer communication should be kept separate from the secret used to authorize a cancellation.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>23 / 100</span></footer></section><section class="sheet" id="p24"><div class="k">IMPLEMENTATION</div><h1>Inventory administration</h1><p>Staff create an amenity catalogue, add room type records and then create physical room records with rates, floor, capacity inherited from the type, optional size override and attached specifications. A photo upload is optional when composing a room record.</p><p>Room type editing preserves the existing slug. Room deletion checks booking associations to protect stay history. Operationally, a room with history can be taken out of service and retained as part of the records rather than deleted.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>24 / 100</span></footer></section><section class="sheet" id="p25"><div class="k">IMPLEMENTATION</div><h1>Payments and guest records</h1><p>The payment record tracks booking, amount, currency, status and method information. Desk staff can record a collection and view the receipt. Booking confirmation and payment settlement are independent operational actions.</p><p>The customer area groups records under the verified guest identity. Reviews refer to a specific completed stay. A submission enters moderation and contributes to the public view only after approval. The database enforces at most one review per booking.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>25 / 100</span></footer></section><section class="sheet" id="p26"><div class="k">IMPLEMENTATION</div><h1>Configuration and data stewardship</h1><p>Staff maintain the hotel identity, contact details, stay limits, cancellation policy, facilities and pricing settings. The public data response should expose only values needed by the customer interface. Connection strings and mail credentials belong in runtime environment configuration.</p><p>For a live installation, persistent storage should hold photos and settings across process replacements. Mail logs and backups should be access-controlled. Sample records and development credentials should be isolated from the operational property database.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>26 / 100</span></footer></section><section class="sheet" id="p27"><div class="k">EVALUATION</div><h1>Verification approach</h1><p>This report distinguishes previously observed local behavior from proposed acceptance checks. Prior development checks observed successful staff sign-in, rendering of administrator-supplied room specifications, creation of a pay-at-hotel booking, rejection of an overlapping request for exhausted inventory and cancellation through a private link.</p><p>The checkout dialog was checked with a mocked send-code response and the verification path rejected an invalid code. SMTP acceptance was checked separately during configuration. These are distinct observations. A single live test that includes inbox delivery, verification, booking and cancellation should be captured as one additional evidence record by the project team.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>27 / 100</span></footer></section><section class="sheet" id="p28"><div class="k">EVALUATION</div><h1>Functional acceptance protocol</h1><p>Use a controlled inventory type, a single physical room and a test guest address. Record the build identifier, fixture details, dates and environment. Validate one successful reservation before checking date overlap and payment rejection cases so results can be compared against the same stored record.</p><p>Record expected and observed outcomes with timestamps. Include redacted screenshots or response summaries. Mark tests without evidence as planned. Any subsequent reproducible acceptance run should replace indicative examples with its actual observations.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>28 / 100</span></footer></section><section class="sheet" id="p29"><div class="k">EVALUATION</div><h1>Concurrency and reliability</h1><p>A sequential double-booking test demonstrates that existing inventory is considered. A concurrency test is separate. Send two independent, authorized reservation requests for the last room and same stay interval at nearly the same time. Verify that at most one booking is persisted.</p><p>For mail failures, inspect the database and delivery logs separately. The guest should receive the booking reference when the reservation is committed even if email needs an operational retry. A production outbox with deduplication would make delivery more reliable across transient failures.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>29 / 100</span></footer></section><section class="sheet" id="p30"><div class="k">EVALUATION</div><h1>Usability and accessibility</h1><p>Evaluate the normal guest task at desktop and phone widths. The participant should find a room, locate the price, edit a mistaken email address and identify the booking reference. Admin evaluation should focus on setting up a room, finding a booking and recording check-in without consulting the source code.</p><p>Keyboard focus in the verification dialog, form label associations, text contrast and announcing validation errors deserve particular attention. Collect observed timings and participant remarks only when the evaluation is actually carried out. No participant counts or satisfaction scores are assumed here.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>30 / 100</span></footer></section><section class="sheet" id="p31"><div class="k">OPERATIONS</div><h1>Local installation and demonstration</h1><p>Install the repository dependencies, prepare PostgreSQL, configure the local environment, generate the Prisma client and apply the schema to the designated demonstration database. Start the Next.js development process from the workspace and open the printed localhost address.</p><p>Set up room types, amenities, physical rooms and policy values without importing sample bookings into an operational database. For the viva, demonstrate public search, guest email verification, customer voucher, admin confirmation, check-in, check-out and review moderation in that order.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>31 / 100</span></footer></section><section class="sheet" id="p32"><div class="k">OPERATIONS</div><h1>Production deployment design</h1><p>The reference deployment places the Next.js application behind HTTPS with a hosted PostgreSQL service and an authenticated SMTP sender. The advertised domain is configured as the public base URL. A serverless deployment should persist uploaded images, settings and verification state outside individual workers.</p><p>The release procedure is to run a production build, configure environment values, review schema changes, provision persistent storage, apply the reviewed release changes and validate the deployed system with a test reservation. The report documents this as a deployment design. Project-specific hosting and verification evidence can be attached when available.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>32 / 100</span></footer></section><section class="sheet" id="p33"><div class="k">OPERATIONS</div><h1>Recovery and maintenance</h1><p>Maintain database backups and separately protect uploaded assets and configuration. A restore drill should use an isolated target and check that bookings, payments, room photos and public settings agree after recovery. Backup success should be measured by restoration, rather than archive creation alone.</p><p>Routine monitoring should cover application errors, mail delivery and database availability. Assign ownership for password changes and production access. Preserve booking history while applying controlled retention periods appropriate to the property&#x27;s actual processes.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>33 / 100</span></footer></section><section class="sheet" id="p34"><div class="k">CONCLUSION</div><h1>Contribution and further development</h1><p>HotellBos connects a direct booking interface to physical hotel inventory and front-desk operations. Administrator-supplied data drives the room catalog, email verification establishes a reachable guest identity and payment-at-property keeps payment collection aligned with the current operating model.</p><p>Future work includes production-grade persistence for serverless environments, timezone boundary testing, reliable email retry, token-scoped voucher access and an online gateway integration with settlement reconciliation. These are well-defined extensions to the demonstrated reservation workflow.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>34 / 100</span></footer></section><section class="sheet" id="p35"><div class="k">DESIGN APPENDIX</div><h1>Entity relationship diagram</h1><pre>Role  1 ── N User  1 ── N Booking  N ── 1 Room
+                              │               │
+                              ├── N Payment   ├── N RoomImage
+                              └── 0..1 Review ├── N RoomAmenity N:1 Amenity
+                                              └── N:1 RoomType
+User  1 ── N Notification</pre><p>The physical room is the unit of allocation. The room type contains shared catalog attributes and RoomAmenity carries the specifications of each individual room.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>35 / 100</span></footer></section><section class="sheet" id="p36"><div class="k">DESIGN APPENDIX</div><h1>Reservation interaction sequence</h1><pre>Guest → Catalog: browse dates and occupancy
+Catalog → PostgreSQL: query eligible rooms
+Guest → Checkout: supply contact details
+Checkout → SMTP: send one-time code
+Guest → Verification: submit code
+Booking endpoint → PostgreSQL: validate and commit
+Booking endpoint → SMTP: send voucher
+Front desk → Admin: confirm and record stay events</pre><p>The reservation write is the authoritative allocation decision. A catalog result describes availability at the time the guest searched.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>36 / 100</span></footer></section><section class="sheet" id="p37"><div class="k">DATA DICTIONARY</div><h1>RoleType</h1><table><tr><th>Field / value</th><th>Prisma type</th><th>Constraint / mapping</th></tr><tr><td>CUSTOMER</td><td>—</td><td>—</td></tr><tr><td>ADMIN</td><td>—</td><td>—</td></tr><tr><td>STAFF</td><td>—</td><td>—</td></tr></table><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>37 / 100</span></footer></section><section class="sheet" id="p38"><div class="k">DATA DICTIONARY</div><h1>BookingStatus</h1><table><tr><th>Field / value</th><th>Prisma type</th><th>Constraint / mapping</th></tr><tr><td>PENDING</td><td>—</td><td>—</td></tr><tr><td>CONFIRMED</td><td>—</td><td>—</td></tr><tr><td>CHECKED_IN</td><td>—</td><td>—</td></tr><tr><td>CHECKED_OUT</td><td>—</td><td>—</td></tr><tr><td>CANCELLED</td><td>—</td><td>—</td></tr></table><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>38 / 100</span></footer></section><section class="sheet" id="p39"><div class="k">DATA DICTIONARY</div><h1>PaymentStatus</h1><table><tr><th>Field / value</th><th>Prisma type</th><th>Constraint / mapping</th></tr><tr><td>PENDING</td><td>—</td><td>—</td></tr><tr><td>COMPLETED</td><td>—</td><td>—</td></tr><tr><td>FAILED</td><td>—</td><td>—</td></tr><tr><td>REFUNDED</td><td>—</td><td>—</td></tr></table><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>39 / 100</span></footer></section><section class="sheet" id="p40"><div class="k">DATA DICTIONARY</div><h1>RoomStatus</h1><table><tr><th>Field / value</th><th>Prisma type</th><th>Constraint / mapping</th></tr><tr><td>AVAILABLE</td><td>—</td><td>—</td></tr><tr><td>MAINTENANCE</td><td>—</td><td>—</td></tr><tr><td>OUT_OF_SERVICE</td><td>—</td><td>—</td></tr></table><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>40 / 100</span></footer></section><section class="sheet" id="p41"><div class="k">DATA DICTIONARY</div><h1>NotificationType</h1><table><tr><th>Field / value</th><th>Prisma type</th><th>Constraint / mapping</th></tr><tr><td>BOOKING_CONFIRMATION</td><td>—</td><td>—</td></tr><tr><td>BOOKING_CANCELLATION</td><td>—</td><td>—</td></tr><tr><td>PAYMENT_RECEIVED</td><td>—</td><td>—</td></tr><tr><td>SYSTEM_ALERT</td><td>—</td><td>—</td></tr></table><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>41 / 100</span></footer></section><section class="sheet" id="p42"><div class="k">DATA DICTIONARY</div><h1>Role</h1><table><tr><th>Field / value</th><th>Prisma type</th><th>Constraint / mapping</th></tr><tr><td>id</td><td>String</td><td>@id @default(uuid())</td></tr><tr><td>name</td><td>RoleType</td><td>@unique</td></tr><tr><td>description</td><td>String?</td><td>—</td></tr><tr><td>createdAt</td><td>DateTime</td><td>@default(now())</td></tr><tr><td>updatedAt</td><td>DateTime</td><td>@updatedAt</td></tr><tr><td>users</td><td>User[]</td><td>—</td></tr><tr><td>@@map(&quot;roles&quot;)</td><td>—</td><td>—</td></tr></table><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>42 / 100</span></footer></section><section class="sheet" id="p43"><div class="k">DATA DICTIONARY</div><h1>User</h1><table><tr><th>Field / value</th><th>Prisma type</th><th>Constraint / mapping</th></tr><tr><td>id</td><td>String</td><td>@id @default(uuid())</td></tr><tr><td>roleId</td><td>String</td><td>—</td></tr><tr><td>role</td><td>Role</td><td>@relation(fields: [roleId], references: [id])</td></tr><tr><td>firstName</td><td>String</td><td>—</td></tr><tr><td>lastName</td><td>String</td><td>—</td></tr><tr><td>email</td><td>String</td><td>@unique</td></tr><tr><td>passwordHash</td><td>String</td><td>—</td></tr><tr><td>phoneNumber</td><td>String?</td><td>—</td></tr><tr><td>country</td><td>String?</td><td>—</td></tr><tr><td>avatarUrl</td><td>String?</td><td>—</td></tr><tr><td>createdAt</td><td>DateTime</td><td>@default(now())</td></tr><tr><td>updatedAt</td><td>DateTime</td><td>@updatedAt</td></tr><tr><td>bookings</td><td>Booking[]</td><td>—</td></tr><tr><td>reviews</td><td>Review[]</td><td>—</td></tr><tr><td>notifications</td><td>Notification[]</td><td>—</td></tr><tr><td>@@map(&quot;users&quot;)</td><td>—</td><td>—</td></tr></table><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>43 / 100</span></footer></section><section class="sheet" id="p44"><div class="k">DATA DICTIONARY</div><h1>RoomType</h1><table><tr><th>Field / value</th><th>Prisma type</th><th>Constraint / mapping</th></tr><tr><td>id</td><td>String</td><td>@id @default(uuid())</td></tr><tr><td>name</td><td>String</td><td>@unique</td></tr><tr><td>slug</td><td>String</td><td>@unique</td></tr><tr><td>description</td><td>String</td><td>—</td></tr><tr><td>basePrice</td><td>Decimal</td><td>@db.Decimal(10, 2)</td></tr><tr><td>maxAdults</td><td>Int</td><td>@default(2)</td></tr><tr><td>maxChildren</td><td>Int</td><td>@default(1)</td></tr><tr><td>sizeSqM</td><td>Int?</td><td>—</td></tr><tr><td>bedType</td><td>String?</td><td>—</td></tr><tr><td>createdAt</td><td>DateTime</td><td>@default(now())</td></tr><tr><td>updatedAt</td><td>DateTime</td><td>@updatedAt</td></tr><tr><td>rooms</td><td>Room[]</td><td>—</td></tr><tr><td>@@map(&quot;room_types&quot;)</td><td>—</td><td>—</td></tr></table><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>44 / 100</span></footer></section><section class="sheet" id="p45"><div class="k">DATA DICTIONARY</div><h1>Room</h1><table><tr><th>Field / value</th><th>Prisma type</th><th>Constraint / mapping</th></tr><tr><td>id</td><td>String</td><td>@id @default(uuid())</td></tr><tr><td>roomTypeId</td><td>String</td><td>—</td></tr><tr><td>roomType</td><td>RoomType</td><td>@relation(fields: [roomTypeId], references: [id])</td></tr><tr><td>roomNumber</td><td>String</td><td>@unique</td></tr><tr><td>floor</td><td>Int</td><td>@default(1)</td></tr><tr><td>status</td><td>RoomStatus</td><td>@default(AVAILABLE)</td></tr><tr><td>customPrice</td><td>Decimal?</td><td>@db.Decimal(10, 2)</td></tr><tr><td>sizeSqM</td><td>Int?</td><td>—</td></tr><tr><td>createdAt</td><td>DateTime</td><td>@default(now())</td></tr><tr><td>updatedAt</td><td>DateTime</td><td>@updatedAt</td></tr><tr><td>images</td><td>RoomImage[]</td><td>—</td></tr><tr><td>roomAmenities</td><td>RoomAmenity[]</td><td>—</td></tr><tr><td>bookings</td><td>Booking[]</td><td>—</td></tr><tr><td>@@map(&quot;rooms&quot;)</td><td>—</td><td>—</td></tr></table><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>45 / 100</span></footer></section><section class="sheet" id="p46"><div class="k">DATA DICTIONARY</div><h1>RoomImage</h1><table><tr><th>Field / value</th><th>Prisma type</th><th>Constraint / mapping</th></tr><tr><td>id</td><td>String</td><td>@id @default(uuid())</td></tr><tr><td>roomId</td><td>String</td><td>—</td></tr><tr><td>room</td><td>Room</td><td>@relation(fields: [roomId], references: [id], onDelete: Cascade)</td></tr><tr><td>imageUrl</td><td>String</td><td>—</td></tr><tr><td>altText</td><td>String?</td><td>—</td></tr><tr><td>isFeatured</td><td>Boolean</td><td>@default(false)</td></tr><tr><td>displayOrder</td><td>Int</td><td>@default(0)</td></tr><tr><td>createdAt</td><td>DateTime</td><td>@default(now())</td></tr><tr><td>@@map(&quot;room_images&quot;)</td><td>—</td><td>—</td></tr></table><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>46 / 100</span></footer></section><section class="sheet" id="p47"><div class="k">DATA DICTIONARY</div><h1>Amenity</h1><table><tr><th>Field / value</th><th>Prisma type</th><th>Constraint / mapping</th></tr><tr><td>id</td><td>String</td><td>@id @default(uuid())</td></tr><tr><td>name</td><td>String</td><td>@unique</td></tr><tr><td>icon</td><td>String?</td><td>—</td></tr><tr><td>category</td><td>String?</td><td>—</td></tr><tr><td>createdAt</td><td>DateTime</td><td>@default(now())</td></tr><tr><td>roomAmenities</td><td>RoomAmenity[]</td><td>—</td></tr><tr><td>@@map(&quot;amenities&quot;)</td><td>—</td><td>—</td></tr></table><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>47 / 100</span></footer></section><section class="sheet" id="p48"><div class="k">DATA DICTIONARY</div><h1>RoomAmenity</h1><table><tr><th>Field / value</th><th>Prisma type</th><th>Constraint / mapping</th></tr><tr><td>id</td><td>String</td><td>@id @default(uuid())</td></tr><tr><td>roomId</td><td>String</td><td>—</td></tr><tr><td>room</td><td>Room</td><td>@relation(fields: [roomId], references: [id], onDelete: Cascade)</td></tr><tr><td>amenityId</td><td>String</td><td>—</td></tr><tr><td>amenity</td><td>Amenity</td><td>@relation(fields: [amenityId], references: [id], onDelete: Cascade)</td></tr><tr><td>@@unique([roomId,</td><td>amenityId])</td><td>—</td></tr><tr><td>@@map(&quot;room_amenities&quot;)</td><td>—</td><td>—</td></tr></table><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>48 / 100</span></footer></section><section class="sheet" id="p49"><div class="k">DATA DICTIONARY</div><h1>Booking</h1><table><tr><th>Field / value</th><th>Prisma type</th><th>Constraint / mapping</th></tr><tr><td>id</td><td>String</td><td>@id @default(uuid())</td></tr><tr><td>bookingNumber</td><td>String</td><td>@unique</td></tr><tr><td>userId</td><td>String</td><td>—</td></tr><tr><td>user</td><td>User</td><td>@relation(fields: [userId], references: [id])</td></tr><tr><td>roomId</td><td>String</td><td>—</td></tr><tr><td>room</td><td>Room</td><td>@relation(fields: [roomId], references: [id])</td></tr><tr><td>checkInDate</td><td>DateTime</td><td>@db.Date</td></tr><tr><td>checkOutDate</td><td>DateTime</td><td>@db.Date</td></tr><tr><td>adults</td><td>Int</td><td>@default(1)</td></tr><tr><td>children</td><td>Int</td><td>@default(0)</td></tr><tr><td>totalNights</td><td>Int</td><td>—</td></tr><tr><td>currency</td><td>String</td><td>@default(&quot;LKR&quot;)</td></tr><tr><td>subTotal</td><td>Decimal</td><td>@db.Decimal(10, 2)</td></tr><tr><td>taxAmount</td><td>Decimal</td><td>@db.Decimal(10, 2)</td></tr><tr><td>serviceCharge</td><td>Decimal</td><td>@db.Decimal(10, 2)</td></tr><tr><td>totalAmount</td><td>Decimal</td><td>@db.Decimal(10, 2)</td></tr><tr><td>status</td><td>BookingStatus</td><td>@default(PENDING)</td></tr><tr><td>specialRequests</td><td>String?</td><td>—</td></tr><tr><td>cancelledAt</td><td>DateTime?</td><td>—</td></tr><tr><td>cancellationReason</td><td>String?</td><td>—</td></tr><tr><td>createdAt</td><td>DateTime</td><td>@default(now())</td></tr><tr><td>updatedAt</td><td>DateTime</td><td>@updatedAt</td></tr><tr><td>payments</td><td>Payment[]</td><td>—</td></tr><tr><td>review</td><td>Review?</td><td>—</td></tr><tr><td>@@map(&quot;bookings&quot;)</td><td>—</td><td>—</td></tr></table><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>49 / 100</span></footer></section><section class="sheet" id="p50"><div class="k">DATA DICTIONARY</div><h1>Payment</h1><table><tr><th>Field / value</th><th>Prisma type</th><th>Constraint / mapping</th></tr><tr><td>id</td><td>String</td><td>@id @default(uuid())</td></tr><tr><td>bookingId</td><td>String</td><td>—</td></tr><tr><td>booking</td><td>Booking</td><td>@relation(fields: [bookingId], references: [id], onDelete: Cascade)</td></tr><tr><td>transactionId</td><td>String?</td><td>@unique</td></tr><tr><td>gateway</td><td>String</td><td>—</td></tr><tr><td>amount</td><td>Decimal</td><td>@db.Decimal(10, 2)</td></tr><tr><td>currency</td><td>String</td><td>@default(&quot;LKR&quot;)</td></tr><tr><td>status</td><td>PaymentStatus</td><td>@default(PENDING)</td></tr><tr><td>paymentMethod</td><td>String?</td><td>—</td></tr><tr><td>gatewayPayload</td><td>Json?</td><td>—</td></tr><tr><td>paidAt</td><td>DateTime?</td><td>—</td></tr><tr><td>createdAt</td><td>DateTime</td><td>@default(now())</td></tr><tr><td>updatedAt</td><td>DateTime</td><td>@updatedAt</td></tr><tr><td>@@map(&quot;payments&quot;)</td><td>—</td><td>—</td></tr></table><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>50 / 100</span></footer></section><section class="sheet" id="p51"><div class="k">DATA DICTIONARY</div><h1>Review</h1><table><tr><th>Field / value</th><th>Prisma type</th><th>Constraint / mapping</th></tr><tr><td>id</td><td>String</td><td>@id @default(uuid())</td></tr><tr><td>userId</td><td>String</td><td>—</td></tr><tr><td>user</td><td>User</td><td>@relation(fields: [userId], references: [id])</td></tr><tr><td>bookingId</td><td>String</td><td>@unique</td></tr><tr><td>booking</td><td>Booking</td><td>@relation(fields: [bookingId], references: [id])</td></tr><tr><td>rating</td><td>Int</td><td>—</td></tr><tr><td>title</td><td>String?</td><td>—</td></tr><tr><td>comment</td><td>String</td><td>—</td></tr><tr><td>isApproved</td><td>Boolean</td><td>@default(false)</td></tr><tr><td>createdAt</td><td>DateTime</td><td>@default(now())</td></tr><tr><td>updatedAt</td><td>DateTime</td><td>@updatedAt</td></tr><tr><td>@@map(&quot;reviews&quot;)</td><td>—</td><td>—</td></tr></table><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>51 / 100</span></footer></section><section class="sheet" id="p52"><div class="k">DATA DICTIONARY</div><h1>Notification</h1><table><tr><th>Field / value</th><th>Prisma type</th><th>Constraint / mapping</th></tr><tr><td>id</td><td>String</td><td>@id @default(uuid())</td></tr><tr><td>userId</td><td>String</td><td>—</td></tr><tr><td>user</td><td>User</td><td>@relation(fields: [userId], references: [id], onDelete: Cascade)</td></tr><tr><td>type</td><td>NotificationType</td><td>—</td></tr><tr><td>title</td><td>String</td><td>—</td></tr><tr><td>message</td><td>String</td><td>—</td></tr><tr><td>isRead</td><td>Boolean</td><td>@default(false)</td></tr><tr><td>metadata</td><td>Json?</td><td>—</td></tr><tr><td>createdAt</td><td>DateTime</td><td>@default(now())</td></tr><tr><td>@@map(&quot;notifications&quot;)</td><td>—</td><td>—</td></tr></table><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>52 / 100</span></footer></section><section class="sheet" id="p53"><div class="k">INTERFACE CATALOGUE</div><h1>Admin routes</h1><table><tr><th>Route</th><th>Exported methods</th></tr><tr><td>/api/v1/admin/amenities</td><td>GET, POST, PUT, DELETE</td></tr><tr><td>/api/v1/admin/amenities/seed</td><td>POST</td></tr><tr><td>/api/v1/admin/bookings</td><td>GET, POST, PATCH, DELETE</td></tr><tr><td>/api/v1/admin/customers</td><td>GET, POST, PUT, DELETE</td></tr><tr><td>/api/v1/admin/payments</td><td>GET, POST, PATCH</td></tr><tr><td>/api/v1/admin/reviews</td><td>GET, POST, PATCH, DELETE</td></tr><tr><td>/api/v1/admin/room-types</td><td>GET, POST, PUT, DELETE</td></tr><tr><td>/api/v1/admin/rooms</td><td>GET, POST, PUT, DELETE</td></tr><tr><td>/api/v1/admin/rooms/status</td><td>PATCH</td></tr><tr><td>/api/v1/admin/settings</td><td>GET, POST, PUT</td></tr><tr><td>/api/v1/admin/wipe-default-data</td><td>POST, GET</td></tr></table><p>The catalogue describes repository entry points. The evaluated guest payment method is pay at the hotel.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>53 / 100</span></footer></section><section class="sheet" id="p54"><div class="k">INTERFACE CATALOGUE</div><h1>Auth routes</h1><table><tr><th>Route</th><th>Exported methods</th></tr><tr><td>/api/v1/auth/google</td><td>POST</td></tr><tr><td>/api/v1/auth/login</td><td>POST</td></tr><tr><td>/api/v1/auth/logout</td><td>POST</td></tr><tr><td>/api/v1/auth/me</td><td>GET</td></tr><tr><td>/api/v1/auth/register</td><td>POST</td></tr><tr><td>/api/v1/auth/send-otp</td><td>POST</td></tr><tr><td>/api/v1/auth/verify-otp</td><td>POST</td></tr></table><p>The catalogue describes repository entry points. The evaluated guest payment method is pay at the hotel.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>54 / 100</span></footer></section><section class="sheet" id="p55"><div class="k">INTERFACE CATALOGUE</div><h1>Bookings routes</h1><table><tr><th>Route</th><th>Exported methods</th></tr><tr><td>/api/v1/bookings/[id]/cancel</td><td>POST</td></tr><tr><td>/api/v1/bookings/[id]</td><td>GET</td></tr><tr><td>/api/v1/bookings</td><td>GET</td></tr></table><p>The catalogue describes repository entry points. The evaluated guest payment method is pay at the hotel.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>55 / 100</span></footer></section><section class="sheet" id="p56"><div class="k">INTERFACE CATALOGUE</div><h1>Customer routes</h1><table><tr><th>Route</th><th>Exported methods</th></tr><tr><td>/api/v1/customer/book</td><td>POST</td></tr></table><p>The catalogue describes repository entry points. The evaluated guest payment method is pay at the hotel.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>56 / 100</span></footer></section><section class="sheet" id="p57"><div class="k">INTERFACE CATALOGUE</div><h1>Notifications routes</h1><table><tr><th>Route</th><th>Exported methods</th></tr><tr><td>/api/v1/notifications</td><td>GET</td></tr></table><p>The catalogue describes repository entry points. The evaluated guest payment method is pay at the hotel.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>57 / 100</span></footer></section><section class="sheet" id="p58"><div class="k">INTERFACE CATALOGUE</div><h1>Payments routes</h1><table><tr><th>Route</th><th>Exported methods</th></tr><tr><td>/api/v1/payments/initiate</td><td>POST</td></tr><tr><td>/api/v1/payments/webhook</td><td>POST</td></tr></table><p>The catalogue describes repository entry points. The evaluated guest payment method is pay at the hotel.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>58 / 100</span></footer></section><section class="sheet" id="p59"><div class="k">INTERFACE CATALOGUE</div><h1>Reviews routes</h1><table><tr><th>Route</th><th>Exported methods</th></tr><tr><td>/api/v1/reviews</td><td>GET, POST</td></tr></table><p>The catalogue describes repository entry points. The evaluated guest payment method is pay at the hotel.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>59 / 100</span></footer></section><section class="sheet" id="p60"><div class="k">INTERFACE CATALOGUE</div><h1>Rooms routes</h1><table><tr><th>Route</th><th>Exported methods</th></tr><tr><td>/api/v1/rooms/[id]</td><td>GET, PUT, DELETE</td></tr><tr><td>/api/v1/rooms/availability</td><td>GET</td></tr><tr><td>/api/v1/rooms</td><td>GET, POST</td></tr></table><p>The catalogue describes repository entry points. The evaluated guest payment method is pay at the hotel.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>60 / 100</span></footer></section><section class="sheet" id="p61"><div class="k">INTERFACE CATALOGUE</div><h1>Settings routes</h1><table><tr><th>Route</th><th>Exported methods</th></tr><tr><td>/api/v1/settings/public</td><td>GET</td></tr></table><p>The catalogue describes repository entry points. The evaluated guest payment method is pay at the hotel.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>61 / 100</span></footer></section><section class="sheet" id="p62"><div class="k">INTERFACE CATALOGUE</div><h1>Upload routes</h1><table><tr><th>Route</th><th>Exported methods</th></tr><tr><td>/api/v1/upload/image</td><td>POST</td></tr><tr><td>/api/v1/upload</td><td>POST</td></tr></table><p>The catalogue describes repository entry points. The evaluated guest payment method is pay at the hotel.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>62 / 100</span></footer></section><section class="sheet" id="p63"><div class="k">EVALUATION APPENDIX</div><h1>Acceptance checks 1</h1><table><tr><th>Feature</th><th>Action</th><th>Expected result</th><th>Evidence</th></tr><tr><td>Room setup</td><td>Create a room type and available room</td><td>The customer catalog displays the option.</td><td>Previously observed</td></tr><tr><td>Room specifications</td><td>Assign Sea View and Hot Water</td><td>Only assigned room features appear.</td><td>Previously observed</td></tr><tr><td>Booking</td><td>Submit two nights with a verified guest session</td><td>The booking is pending and the server stores the calculated total.</td><td>Previously observed</td></tr><tr><td>Availability</td><td>Request the same sold-out dates a second time</td><td>The request is rejected.</td><td>Previously observed</td></tr></table><p>Capture the date, fixture, observed outcome and redacted evidence when repeating the check. The table distinguishes previously recorded local checks from proposed verification.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>63 / 100</span></footer></section><section class="sheet" id="p64"><div class="k">EVALUATION APPENDIX</div><h1>Acceptance checks 2</h1><table><tr><th>Feature</th><th>Action</th><th>Expected result</th><th>Evidence</th></tr><tr><td>Online payment</td><td>Request an online payment method</td><td>The pay-at-property workflow rejects it.</td><td>Previously observed</td></tr><tr><td>Email verification</td><td>Submit an invalid checkout code</td><td>Checkout displays an error and stays on the verification step.</td><td>Previously observed</td></tr><tr><td>Email delivery</td><td>Complete the flow with a controlled mailbox</td><td>The valid code works and the invoice arrives at the verified address.</td><td>Acceptance protocol</td></tr><tr><td>Booking access</td><td>Open the email link and cancel within the allowed window</td><td>The booking is shown and becomes cancelled.</td><td>Previously observed</td></tr></table><p>Capture the date, fixture, observed outcome and redacted evidence when repeating the check. The table distinguishes previously recorded local checks from proposed verification.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>64 / 100</span></footer></section><section class="sheet" id="p65"><div class="k">EVALUATION APPENDIX</div><h1>Acceptance checks 3</h1><table><tr><th>Feature</th><th>Action</th><th>Expected result</th><th>Evidence</th></tr><tr><td>Front desk</td><td>Confirm, check in and check out</td><td>The reservation follows the permitted sequence.</td><td>Previously observed</td></tr><tr><td>Reviews</td><td>Submit a review for a checked-out booking</td><td>Publication occurs after approval.</td><td>Previously observed</td></tr><tr><td>Concurrency</td><td>Submit two simultaneous bookings for the last room</td><td>At most one allocation commits.</td><td>Acceptance protocol</td></tr><tr><td>Recovery</td><td>Restore a development backup in an isolated instance</td><td>Booking and payment totals reconcile.</td><td>Acceptance protocol</td></tr></table><p>Capture the date, fixture, observed outcome and redacted evidence when repeating the check. The table distinguishes previously recorded local checks from proposed verification.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>65 / 100</span></footer></section><section class="sheet" id="p66"><div class="k">EVALUATION APPENDIX</div><h1>Requirements traceability</h1><table><tr><th>Requirement</th><th>Source area</th></tr><tr><td>FR-01 to FR-02</td><td>Public room service and catalog</td></tr><tr><td>FR-03 to FR-06</td><td>Checkout, code verification, booking route and voucher</td></tr><tr><td>FR-07 and FR-13</td><td>Reviews and moderation routes</td></tr><tr><td>FR-08 to FR-11</td><td>Staff sign-in, inventory and booking admin</td></tr><tr><td>FR-12, FR-14 and FR-15</td><td>Payment records, hotel settings and analytics</td></tr></table><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>66 / 100</span></footer></section><section class="sheet" id="p67"><div class="k">REFERENCES</div><h1>Technical references</h1><ol><li><a href="https://nextjs.org/docs/app">Next.js App Router</a></li><li><a href="https://react.dev/">React</a></li><li><a href="https://www.prisma.io/docs/orm">Prisma ORM</a></li><li><a href="https://www.postgresql.org/docs/current/transaction-iso.html">PostgreSQL transaction isolation</a></li><li><a href="https://tailwindcss.com/docs">Tailwind CSS</a></li><li><a href="https://nodemailer.com/">Nodemailer</a></li></ol><p>Primary project evidence: the HotellBos source repository, Prisma schema and recorded development checks.</p><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>67 / 100</span></footer></section><section class="sheet" id="p68"><div class="k">SOURCE APPENDIX</div><h1>Public room catalog</h1><p class="source">src/features/rooms/server/public-rooms.ts · lines 1–40</p><pre class="code">001  import { BookingStatus, RoomStatus } from &quot;@prisma/client&quot;;
+002  import { db } from &quot;@/lib/db/client&quot;;
+003  import { createHash } from &quot;crypto&quot;;
+004  import { getRoomTypeImages } from &quot;@/data/room-type-images&quot;;
+005  
+006  /** Booking statuses that occupy a room for their date range. */
+007  export const ACTIVE_BOOKING_STATUSES: BookingStatus[] = [
+008    BookingStatus.PENDING,
+009    BookingStatus.CONFIRMED,
+010    BookingStatus.CHECKED_IN,
+011  ];
+012  
+013  /** Physical room statuses that may be sold to guests. */
+014  const SELLABLE_ROOM_STATUSES: RoomStatus[] = [RoomStatus.AVAILABLE];
+015  
+016  /** Shown only when the admin has not uploaded any photo for a room yet. */
+017  export const ROOM_PLACEHOLDER_IMAGE = &quot;/images/room-placeholder.svg&quot;;
+018  
+019  export interface PublicRoomType {
+020    id: string;
+021    slug: string;
+022    roomTypeId: string;
+023    /** Physical rooms sold under this listing */
+024    roomIds: string[];
+025    name: string;
+026    tagline: string;
+027    description: string;
+028    basePrice: number;
+029    maxAdults: number;
+030    maxChildren: number;
+031    /** null when the admin has not entered a size */
+032    sizeSqM: number | null;
+033    /** null when the admin has not entered a bed type */
+034    bedType: string | null;
+035    image: string;
+036    galleryImages: string[];
+037    badge?: string;
+038    remainingCount: number;
+039    totalRooms: number;
+040    amenities: string[];</pre><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>68 / 100</span></footer></section><section class="sheet" id="p69"><div class="k">SOURCE APPENDIX</div><h1>Public room catalog</h1><p class="source">src/features/rooms/server/public-rooms.ts · lines 41–80</p><pre class="code">041    rating: number | null;
+042    reviewCount: number;
+043  }
+044  
+045  function firstSentence(text: string): string {
+046    const match = text.match(/^[^.!?]+[.!?]?/);
+047    return (match ? match[0] : text).trim();
+048  }
+049  
+050  /** Parses a YYYY-MM-DD string into a UTC date, or returns null. */
+051  export function parseStayDate(value?: string | null): Date | null {
+052    if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+053    const d = new Date(`${value}T00:00:00.000Z`);
+054    return Number.isNaN(d.getTime()) ? null : d;
+055  }
+056  
+057  /**
+058   * Loads room types from the database for the public site, with live
+059   * availability for the requested stay dates (when given).
+060   */
+061  export async function getPublicRoomTypes(checkIn?: string, checkOut?: string): Promise&lt;PublicRoomType[]&gt; {
+062    const start = parseStayDate(checkIn);
+063    const end = parseStayDate(checkOut);
+064    const hasRange = !!start &amp;&amp; !!end &amp;&amp; end &gt; start;
+065  
+066    const [roomTypes, typeImages] = await Promise.all([
+067      db.roomType.findMany({
+068        orderBy: { basePrice: &quot;asc&quot; },
+069        include: {
+070          rooms: {
+071            include: {
+072              images: { orderBy: [{ isFeatured: &quot;desc&quot; }, { displayOrder: &quot;asc&quot; }] },
+073              roomAmenities: { include: { amenity: true } },
+074              bookings: hasRange
+075                ? {
+076                    where: {
+077                      status: { in: ACTIVE_BOOKING_STATUSES },
+078                      checkInDate: { lt: end! },
+079                      checkOutDate: { gt: start! },
+080                    },</pre><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>69 / 100</span></footer></section><section class="sheet" id="p70"><div class="k">SOURCE APPENDIX</div><h1>Public room catalog</h1><p class="source">src/features/rooms/server/public-rooms.ts · lines 81–120</p><pre class="code">081                    select: { id: true },
+082                  }
+083                : { where: { id: &quot;__none__&quot; }, select: { id: true } },
+084            },
+085          },
+086        },
+087      }),
+088      Promise.resolve(getRoomTypeImages()),
+089    ]);
+090  
+091    const roomIds = roomTypes.flatMap((t) =&gt; t.rooms.map((r) =&gt; r.id));
+092    const reviews = roomIds.length
+093      ? await db.review.findMany({
+094          where: { isApproved: true, booking: { roomId: { in: roomIds } } },
+095          select: { rating: true, booking: { select: { room: { select: { roomTypeId: true } } } } },
+096        })
+097      : [];
+098  
+099    const listings: PublicRoomType[] = [];
+100  
+101    roomTypes.forEach((t, idx) =&gt; {
+102      if (t.rooms.length === 0) return;
+103  
+104      // Group the physical rooms of this type into sellable options: rooms with the
+105      // same nightly price, size and specifications are interchangeable for a guest.
+106      const groups = new Map&lt;string, typeof t.rooms&gt;();
+107      for (const r of t.rooms) {
+108        const price = Number(r.customPrice ?? t.basePrice);
+109        const size = r.sizeSqM ?? t.sizeSqM ?? 0;
+110        const specs = r.roomAmenities.map((ra) =&gt; ra.amenityId).sort().join(&quot;,&quot;);
+111        const key = `${price}|${size}|${specs}`;
+112        groups.set(key, [...(groups.get(key) ?? []), r]);
+113      }
+114  
+115      const groupList = Array.from(groups.entries());
+116      const allAmenitySets = groupList.map(([, rooms]) =&gt; new Set(rooms[0].roomAmenities.map((ra) =&gt; ra.amenity.name)));
+117  
+118      const typeReviews = reviews.filter((rv) =&gt; rv.booking.room.roomTypeId === t.id);
+119      const rating = typeReviews.length
+120        ? Math.round((typeReviews.reduce((sum, rv) =&gt; sum + rv.rating, 0) / typeReviews.length) * 10) / 10</pre><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>70 / 100</span></footer></section><section class="sheet" id="p71"><div class="k">SOURCE APPENDIX</div><h1>Public room catalog</h1><p class="source">src/features/rooms/server/public-rooms.ts · lines 121–160</p><pre class="code">121        : null;
+122  
+123      groupList.forEach(([key, rooms], gIdx) =&gt; {
+124        const sample = rooms[0];
+125        const sellable = rooms.filter((r) =&gt; SELLABLE_ROOM_STATUSES.includes(r.status));
+126        const free = sellable.filter((r) =&gt; r.bookings.length === 0);
+127        // Most guest-relevant specs first (view, balcony, bathroom …)
+128        const CATEGORY_ORDER = [&quot;View&quot;, &quot;Outdoor&quot;, &quot;Bathroom&quot;, &quot;Room&quot;, &quot;Dining&quot;, &quot;General&quot;];
+129        const rank = (c: string | null) =&gt; {
+130          const i = CATEGORY_ORDER.indexOf(c ?? &quot;&quot;);
+131          return i === -1 ? CATEGORY_ORDER.length : i;
+132        };
+133        const amenities = [...sample.roomAmenities]
+134          .sort((x, y) =&gt; rank(x.amenity.category) - rank(y.amenity.category))
+135          .map((ra) =&gt; ra.amenity.name);
+136  
+137        // Features that set this option apart from the type&#x27;s other options
+138        const distinctive =
+139          groupList.length &gt; 1 ? amenities.filter((a) =&gt; allAmenitySets.some((set) =&gt; !set.has(a))) : [];
+140        const size = sample.sizeSqM ?? t.sizeSqM ?? null;
+141        const variantLabel =
+142          groupList.length &gt; 1
+143            ? distinctive.slice(0, 2).join(&quot; · &quot;) || (size ? `${size} m²` : `Option ${gIdx + 1}`)
+144            : undefined;
+145  
+146        const roomImages = rooms.flatMap((r) =&gt; r.images.map((i) =&gt; i.imageUrl));
+147        // Only photos the admin uploaded — never stock filler
+148        const realPhotos = Array.from(new Set([...roomImages, ...(typeImages[t.id] ? [typeImages[t.id]] : [])]));
+149        const mainImage = realPhotos[0] || ROOM_PLACEHOLDER_IMAGE;
+150        const gallery = realPhotos.slice(0, 8);
+151  
+152        const slug =
+153          groupList.length &gt; 1 ? `${t.slug}-${createHash(&quot;sha1&quot;).update(key).digest(&quot;hex&quot;).slice(0, 6)}` : t.slug;
+154  
+155        listings.push({
+156          id: slug,
+157          slug,
+158          roomTypeId: t.id,
+159          roomIds: rooms.map((r) =&gt; r.id),
+160          name: variantLabel ? `${t.name} — ${variantLabel}` : t.name,</pre><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>71 / 100</span></footer></section><section class="sheet" id="p72"><div class="k">SOURCE APPENDIX</div><h1>Public room catalog</h1><p class="source">src/features/rooms/server/public-rooms.ts · lines 161–199</p><pre class="code">161          tagline: firstSentence(t.description),
+162          description: t.description,
+163          basePrice: Number(sample.customPrice ?? t.basePrice),
+164          maxAdults: t.maxAdults,
+165          maxChildren: t.maxChildren,
+166          sizeSqM: size,
+167          bedType: t.bedType?.trim() || null,
+168          image: mainImage,
+169          galleryImages: gallery,
+170          remainingCount: free.length,
+171          totalRooms: rooms.length,
+172          amenities,
+173          rating,
+174          reviewCount: typeReviews.length,
+175        });
+176      });
+177    });
+178  
+179    return listings.sort((x, y) =&gt; x.basePrice - y.basePrice);
+180  }
+181  
+182  /**
+183   * Resolves a public listing slug (room type slug or &quot;type-slug-&lt;variant&gt;&quot;)
+184   * to the physical rooms a booking for it may use.
+185   */
+186  export async function resolveListingRooms(slug: string): Promise&lt;{ roomTypeId: string; roomIds: string[] } | null&gt; {
+187    const all = await getPublicRoomTypes();
+188    const hit = all.find((r) =&gt; r.slug === slug);
+189    if (hit) return { roomTypeId: hit.roomTypeId, roomIds: hit.roomIds };
+190  
+191    // Legacy links that use the plain room type slug: any room of that type
+192    const type = await db.roomType.findUnique({ where: { slug }, include: { rooms: { select: { id: true } } } });
+193    return type ? { roomTypeId: type.id, roomIds: type.rooms.map((r) =&gt; r.id) } : null;
+194  }
+195  
+196  export async function getPublicRoomTypeBySlug(slug: string, checkIn?: string, checkOut?: string) {
+197    const all = await getPublicRoomTypes(checkIn, checkOut);
+198    return all.find((r) =&gt; r.slug === slug) ?? null;
+199  }</pre><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>72 / 100</span></footer></section><section class="sheet" id="p73"><div class="k">SOURCE APPENDIX</div><h1>Customer reservation</h1><p class="source">src/app/api/v1/customer/book/route.ts · lines 1–40</p><pre class="code">001  import { NextRequest, NextResponse } from &quot;next/server&quot;;
+002  import { db } from &quot;@/lib/db/client&quot;;
+003  import { RoleType, BookingStatus, PaymentStatus, RoomStatus } from &quot;@prisma/client&quot;;
+004  import { computeBookingPrice } from &quot;@/utils/pricing&quot;;
+005  import { getCurrentUserSession } from &quot;@/lib/auth/session&quot;;
+006  import { getHotelSettings } from &quot;@/config/hotel-settings&quot;;
+007  import { sendBookingInvoiceEmail } from &quot;@/lib/email/booking-emails&quot;;
+008  import { ACTIVE_BOOKING_STATUSES, parseStayDate, resolveListingRooms } from &quot;@/features/rooms/server/public-rooms&quot;;
+009  
+010  class BookingError extends Error {
+011    constructor(message: string, public status = 400) {
+012      super(message);
+013    }
+014  }
+015  
+016  export async function POST(req: NextRequest) {
+017    try {
+018      const body = await req.json();
+019      const {
+020        firstName,
+021        lastName,
+022        email,
+023        phone,
+024        country,
+025        room, // slug or id
+026        roomName,
+027        checkIn,
+028        checkOut,
+029        adults = 2,
+030        children = 0,
+031        arrivalTime,
+032        specialRequests,
+033        paymentMethod = &quot;property&quot;, // &#x27;property&#x27; | &#x27;card&#x27; | &#x27;payhere&#x27;
+034        cardDetails,
+035      } = body;
+036  
+037      if (!firstName || !lastName || !email || !checkIn || !checkOut) {
+038        return NextResponse.json(
+039          { success: false, error: &quot;Guest name, email, and stay dates are required.&quot; },
+040          { status: 400 }</pre><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>73 / 100</span></footer></section><section class="sheet" id="p74"><div class="k">SOURCE APPENDIX</div><h1>Customer reservation</h1><p class="source">src/app/api/v1/customer/book/route.ts · lines 41–80</p><pre class="code">041        );
+042      }
+043  
+044      const checkInDate = parseStayDate(checkIn);
+045      const checkOutDate = parseStayDate(checkOut);
+046      if (!checkInDate || !checkOutDate) {
+047        return NextResponse.json({ success: false, error: &quot;Invalid stay dates.&quot; }, { status: 400 });
+048      }
+049      const todayUtc = new Date(new Date().toISOString().split(&quot;T&quot;)[0] + &quot;T00:00:00.000Z&quot;);
+050      if (checkInDate &lt; todayUtc) {
+051        return NextResponse.json({ success: false, error: &quot;Check-in date cannot be in the past.&quot; }, { status: 400 });
+052      }
+053      if (checkOutDate &lt;= checkInDate) {
+054        return NextResponse.json({ success: false, error: &quot;Check-out must be after check-in.&quot; }, { status: 400 });
+055      }
+056      // Always derive nights from the dates (never trust the client value)
+057      const totalNights = Math.round((checkOutDate.getTime() - checkInDate.getTime()) / 86_400_000);
+058      const settings = getHotelSettings();
+059      if (totalNights &lt; settings.minStayNights || totalNights &gt; settings.maxStayNights) {
+060        return NextResponse.json(
+061          { success: false, error: `Stays must be between ${settings.minStayNights} and ${settings.maxStayNights} nights.` },
+062          { status: 400 }
+063        );
+064      }
+065      const adultCount = Math.max(1, Number(adults) || 1);
+066      const childCount = Math.max(0, Number(children) || 0);
+067  
+068      // 1. The guest must have confirmed their email (checkout code → session).
+069      //    This guarantees the invoice and booking go to an email the guest owns.
+070      const session = await getCurrentUserSession();
+071      if (!session) {
+072        return NextResponse.json(
+073          { success: false, error: &quot;Please confirm your email address before booking.&quot; },
+074          { status: 401 }
+075        );
+076      }
+077      if (session.role === &quot;ADMIN&quot; || session.role === &quot;STAFF&quot;) {
+078        return NextResponse.json(
+079          { success: false, error: &quot;Staff accounts cannot book on the website. Use Walk-in booking in the admin panel.&quot; },
+080          { status: 403 }</pre><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>74 / 100</span></footer></section><section class="sheet" id="p75"><div class="k">SOURCE APPENDIX</div><h1>Customer reservation</h1><p class="source">src/app/api/v1/customer/book/route.ts · lines 81–120</p><pre class="code">081        );
+082      }
+083      const existing = await db.user.findUnique({ where: { id: session.userId } });
+084      if (!existing) {
+085        return NextResponse.json({ success: false, error: &quot;Please confirm your email address again.&quot; }, { status: 401 });
+086      }
+087      // Keep the guest&#x27;s details up to date from the checkout form (their own account)
+088      const user = await db.user.update({
+089        where: { id: existing.id },
+090        data: {
+091          firstName: String(firstName).trim().slice(0, 80) || existing.firstName,
+092          lastName: String(lastName).trim().slice(0, 80) || existing.lastName,
+093          phoneNumber: phone ? String(phone).trim().slice(0, 40) : existing.phoneNumber,
+094          country: country ? String(country).trim().slice(0, 80) : existing.country,
+095        },
+096      });
+097  
+098      if (!room) {
+099        return NextResponse.json({ success: false, error: &quot;Please choose a room.&quot; }, { status: 400 });
+100      }
+101      if (paymentMethod !== &quot;property&quot;) {
+102        // Card / PayHere are not connected yet — never mark a booking as paid without a real payment
+103        return NextResponse.json({ success: false, error: &quot;Online payment is not available yet. Please choose pay at the hotel.&quot; }, { status: 400 });
+104      }
+105  
+106      // 2. Payment details determination
+107      const isPaidOnline = paymentMethod === &quot;card&quot; || paymentMethod === &quot;payhere&quot;;
+108      const initialBookingStatus = isPaidOnline ? BookingStatus.CONFIRMED : BookingStatus.PENDING;
+109      const initialPaymentStatus = isPaidOnline ? PaymentStatus.COMPLETED : PaymentStatus.PENDING;
+110  
+111      let gatewayName = &quot;property_front_desk&quot;;
+112      let paymentMethodDisplay = &quot;Pay upon arrival at Front Desk&quot;;
+113  
+114      if (paymentMethod === &quot;card&quot;) {
+115        gatewayName = &quot;stripe&quot;;
+116        const last4 = cardDetails?.number ? String(cardDetails.number).replace(/\D/g, &quot;&quot;).slice(-4) : &quot;0000&quot;;
+117        paymentMethodDisplay = `Credit Card (ending in ${last4})`;
+118      } else if (paymentMethod === &quot;payhere&quot;) {
+119        gatewayName = &quot;payhere&quot;;
+120        paymentMethodDisplay = &quot;PayHere (Online Banking &amp; LankaQR)&quot;;</pre><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>75 / 100</span></footer></section><section class="sheet" id="p76"><div class="k">SOURCE APPENDIX</div><h1>Customer reservation</h1><p class="source">src/app/api/v1/customer/book/route.ts · lines 121–160</p><pre class="code">121      }
+122  
+123      const requestsText = [
+124        arrivalTime ? `Estimated Arrival: ${arrivalTime}` : null,
+125        specialRequests ? `Special Requests: ${specialRequests}` : null,
+126        `Payment Method: ${paymentMethodDisplay}`,
+127      ]
+128        .filter(Boolean)
+129        .join(&quot; | &quot;);
+130  
+131      const guestUserId = user.id;
+132      const listing = await resolveListingRooms(String(room).toLowerCase());
+133  
+134      // 3. Pick a free physical room and create the booking atomically.
+135      //    Serializable isolation prevents two guests grabbing the same room.
+136      const newBooking = await db.$transaction(
+137        async (tx) =&gt; {
+138          const roomType = listing ? await tx.roomType.findUnique({ where: { id: listing.roomTypeId } }) : null;
+139          if (!roomType) throw new BookingError(&quot;The selected room type no longer exists.&quot;, 404);
+140          if (adultCount &gt; roomType.maxAdults || childCount &gt; roomType.maxChildren) {
+141            throw new BookingError(
+142              `${roomType.name} allows up to ${roomType.maxAdults} adults and ${roomType.maxChildren} children.`
+143            );
+144          }
+145  
+146          const freeRooms = await tx.room.findMany({
+147            where: {
+148              id: { in: listing!.roomIds },
+149              roomTypeId: roomType.id,
+150              status: RoomStatus.AVAILABLE,
+151              bookings: {
+152                none: {
+153                  status: { in: ACTIVE_BOOKING_STATUSES },
+154                  checkInDate: { lt: checkOutDate },
+155                  checkOutDate: { gt: checkInDate },
+156                },
+157              },
+158            },
+159            include: { roomType: true },
+160            orderBy: { roomNumber: &quot;asc&quot; },</pre><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>76 / 100</span></footer></section><section class="sheet" id="p77"><div class="k">SOURCE APPENDIX</div><h1>Customer reservation</h1><p class="source">src/app/api/v1/customer/book/route.ts · lines 161–200</p><pre class="code">161          });
+162          if (freeRooms.length === 0) {
+163            throw new BookingError(`Sorry, ${roomType.name} is fully booked for these dates.`, 409);
+164          }
+165  
+166          // Cheapest free room of that type
+167          const targetRoom = freeRooms.reduce((best, r) =&gt;
+168            Number(r.customPrice ?? roomType.basePrice) &lt; Number(best.customPrice ?? roomType.basePrice) ? r : best
+169          );
+170          const nightlyRate = Number(targetRoom.customPrice ?? roomType.basePrice);
+171          const pricing = computeBookingPrice(nightlyRate, totalNights);
+172  
+173          const year = new Date().getFullYear();
+174          const bookingNumber = `HB-BK-${year}-${Date.now().toString(36).toUpperCase()}${Math.floor(Math.random() * 90 + 10)}`;
+175  
+176          return tx.booking.create({
+177            data: {
+178              bookingNumber,
+179              userId: guestUserId,
+180              roomId: targetRoom.id,
+181              checkInDate,
+182              checkOutDate,
+183              adults: adultCount,
+184              children: childCount,
+185              totalNights,
+186              currency: pricing.currency || &quot;USD&quot;,
+187              subTotal: pricing.subTotal,
+188              taxAmount: pricing.taxAmount,
+189              serviceCharge: pricing.serviceCharge,
+190              totalAmount: pricing.totalAmount,
+191              status: initialBookingStatus,
+192              specialRequests: requestsText,
+193              payments: {
+194                create: [
+195                  {
+196                    transactionId: `TXN-WEB-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`,
+197                    gateway: gatewayName,
+198                    amount: pricing.totalAmount,
+199                    currency: pricing.currency || &quot;USD&quot;,
+200                    status: initialPaymentStatus,</pre><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>77 / 100</span></footer></section><section class="sheet" id="p78"><div class="k">SOURCE APPENDIX</div><h1>Customer reservation</h1><p class="source">src/app/api/v1/customer/book/route.ts · lines 201–240</p><pre class="code">201                    paymentMethod: paymentMethodDisplay,
+202                    paidAt: isPaidOnline ? new Date() : null,
+203                  },
+204                ],
+205              },
+206            },
+207            include: { user: true, room: { include: { roomType: true } }, payments: true },
+208          });
+209        },
+210        { isolationLevel: &quot;Serializable&quot; }
+211      );
+212  
+213      // Email the invoice (failure to send never blocks the booking)
+214      await sendBookingInvoiceEmail(newBooking.id);
+215  
+216      return NextResponse.json({
+217        success: true,
+218        data: {
+219          id: newBooking.id,
+220          bookingNumber: newBooking.bookingNumber,
+221          guestName: `${newBooking.user.firstName} ${newBooking.user.lastName}`,
+222          guestEmail: newBooking.user.email,
+223          roomNumber: newBooking.room.roomNumber,
+224          roomTypeName: newBooking.room.roomType.name,
+225          checkInDate: newBooking.checkInDate.toISOString(),
+226          checkOutDate: newBooking.checkOutDate.toISOString(),
+227          totalNights: newBooking.totalNights,
+228          totalAmount: Number(newBooking.totalAmount),
+229          currency: newBooking.currency,
+230          status: newBooking.status,
+231        },
+232        message: &quot;Reservation confirmed successfully!&quot;,
+233      });
+234    } catch (error: any) {
+235      if (error instanceof BookingError) {
+236        return NextResponse.json({ success: false, error: error.message }, { status: error.status });
+237      }
+238      if (error?.code === &quot;P2034&quot;) {
+239        return NextResponse.json(
+240          { success: false, error: &quot;This room was just booked by someone else. Please try again.&quot; },</pre><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>78 / 100</span></footer></section><section class="sheet" id="p79"><div class="k">SOURCE APPENDIX</div><h1>Customer reservation</h1><p class="source">src/app/api/v1/customer/book/route.ts · lines 241–250</p><pre class="code">241          { status: 409 }
+242        );
+243      }
+244      console.error(&quot;Error creating customer booking:&quot;, error);
+245      return NextResponse.json(
+246        { success: false, error: error.message || &quot;Failed to process booking.&quot; },
+247        { status: 500 }
+248      );
+249    }
+250  }</pre><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>79 / 100</span></footer></section><section class="sheet" id="p80"><div class="k">SOURCE APPENDIX</div><h1>Booking management</h1><p class="source">src/features/bookings/server/customer-bookings.ts · lines 1–40</p><pre class="code">001  import { BookingStatus, PaymentStatus } from &quot;@prisma/client&quot;;
+002  import { db } from &quot;@/lib/db/client&quot;;
+003  import { getHotelSettings } from &quot;@/config/hotel-settings&quot;;
+004  import { sendBookingStatusEmail } from &quot;@/lib/email/booking-emails&quot;;
+005  
+006  export interface CustomerBookingView {
+007    id: string;
+008    bookingNumber: string;
+009    roomTypeName: string;
+010    roomTypeSlug: string;
+011    roomNumber: string;
+012    checkInDate: string; // YYYY-MM-DD
+013    checkOutDate: string; // YYYY-MM-DD
+014    totalNights: number;
+015    adults: number;
+016    children: number;
+017    currency: string;
+018    subTotal: number;
+019    taxAmount: number;
+020    serviceCharge: number;
+021    totalAmount: number;
+022    status: BookingStatus;
+023    paymentStatus: PaymentStatus | null;
+024    paymentMethod: string | null;
+025    specialRequests: string | null;
+026    createdAt: string;
+027    canCancel: boolean;
+028  }
+029  
+030  export class CustomerBookingError extends Error {
+031    constructor(message: string, public status = 400) {
+032      super(message);
+033    }
+034  }
+035  
+036  const CANCELLABLE: BookingStatus[] = [BookingStatus.PENDING, BookingStatus.CONFIRMED];
+037  
+038  /** Guests may cancel until `cancellationHours` before the check-in time. */
+039  export function isWithinCancellationWindow(checkInDate: Date): boolean {
+040    const { cancellationHours, checkInTime } = getHotelSettings();</pre><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>80 / 100</span></footer></section><section class="sheet" id="p81"><div class="k">SOURCE APPENDIX</div><h1>Booking management</h1><p class="source">src/features/bookings/server/customer-bookings.ts · lines 41–80</p><pre class="code">041    const [h, m] = (checkInTime || &quot;14:00&quot;).split(&quot;:&quot;).map(Number);
+042    const checkInAt = new Date(checkInDate);
+043    checkInAt.setUTCHours(h || 0, m || 0, 0, 0);
+044    return checkInAt.getTime() - Date.now() &gt;= (cancellationHours || 0) * 3_600_000;
+045  }
+046  
+047  function toView(b: any): CustomerBookingView {
+048    const payment = b.payments?.[0] ?? null;
+049    return {
+050      id: b.id,
+051      bookingNumber: b.bookingNumber,
+052      roomTypeName: b.room.roomType.name,
+053      roomTypeSlug: b.room.roomType.slug,
+054      roomNumber: b.room.roomNumber,
+055      checkInDate: b.checkInDate.toISOString().slice(0, 10),
+056      checkOutDate: b.checkOutDate.toISOString().slice(0, 10),
+057      totalNights: b.totalNights,
+058      adults: b.adults,
+059      children: b.children,
+060      currency: b.currency,
+061      subTotal: Number(b.subTotal),
+062      taxAmount: Number(b.taxAmount),
+063      serviceCharge: Number(b.serviceCharge),
+064      totalAmount: Number(b.totalAmount),
+065      status: b.status,
+066      paymentStatus: payment?.status ?? null,
+067      paymentMethod: payment?.paymentMethod ?? null,
+068      specialRequests: b.specialRequests,
+069      createdAt: b.createdAt.toISOString(),
+070      canCancel: CANCELLABLE.includes(b.status) &amp;&amp; isWithinCancellationWindow(b.checkInDate),
+071    };
+072  }
+073  
+074  const include = {
+075    room: { include: { roomType: true } },
+076    payments: { orderBy: { createdAt: &quot;desc&quot; as const } },
+077  };
+078  
+079  export async function getCustomerBookings(userId: string): Promise&lt;CustomerBookingView[]&gt; {
+080    const rows = await db.booking.findMany({</pre><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>81 / 100</span></footer></section><section class="sheet" id="p82"><div class="k">SOURCE APPENDIX</div><h1>Booking management</h1><p class="source">src/features/bookings/server/customer-bookings.ts · lines 81–120</p><pre class="code">081      where: { userId },
+082      include,
+083      orderBy: { checkInDate: &quot;desc&quot; },
+084    });
+085    return rows.map(toView);
+086  }
+087  
+088  /** Finds one booking by id or booking number, only if it belongs to the user. */
+089  export async function getCustomerBooking(userId: string, idOrNumber: string): Promise&lt;CustomerBookingView | null&gt; {
+090    const row = await db.booking.findFirst({
+091      where: { userId, OR: [{ id: idOrNumber }, { bookingNumber: idOrNumber }] },
+092      include,
+093    });
+094    return row ? toView(row) : null;
+095  }
+096  
+097  /**
+098   * Cancels a guest booking.
+099   * - With a signed-in guest: only their own booking (by id or booking number).
+100   * - Without sign-in (link from the booking email): only by the booking&#x27;s secret id.
+101   */
+102  export async function cancelCustomerBooking(userId: string | null, idOrNumber: string, reason?: string) {
+103    const booking = userId
+104      ? await db.booking.findFirst({ where: { userId, OR: [{ id: idOrNumber }, { bookingNumber: idOrNumber }] } })
+105      : /^[0-9a-f-]{36}$/i.test(idOrNumber)
+106      ? await db.booking.findUnique({ where: { id: idOrNumber } })
+107      : null;
+108    if (!booking) throw new CustomerBookingError(&quot;Booking not found&quot;, 404);
+109    if (!CANCELLABLE.includes(booking.status)) {
+110      throw new CustomerBookingError(`A ${booking.status.toLowerCase().replace(&quot;_&quot;, &quot; &quot;)} booking cannot be cancelled.`, 409);
+111    }
+112    if (!isWithinCancellationWindow(booking.checkInDate)) {
+113      const { cancellationHours } = getHotelSettings();
+114      throw new CustomerBookingError(
+115        `Online cancellation closes ${cancellationHours} hours before check-in. Please contact the front desk.`,
+116        409
+117      );
+118    }
+119  
+120    const updated = await db.booking.update({</pre><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>82 / 100</span></footer></section><section class="sheet" id="p83"><div class="k">SOURCE APPENDIX</div><h1>Booking management</h1><p class="source">src/features/bookings/server/customer-bookings.ts · lines 121–134</p><pre class="code">121      where: { id: booking.id },
+122      data: {
+123        status: BookingStatus.CANCELLED,
+124        cancelledAt: new Date(),
+125        cancellationReason: reason?.trim() || &quot;Cancelled by guest&quot;,
+126        payments: {
+127          updateMany: { where: { status: PaymentStatus.PENDING }, data: { status: PaymentStatus.FAILED } },
+128        },
+129      },
+130      include,
+131    });
+132    await sendBookingStatusEmail(updated.id);
+133    return toView(updated);
+134  }</pre><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>83 / 100</span></footer></section><section class="sheet" id="p84"><div class="k">SOURCE APPENDIX</div><h1>Price calculation</h1><p class="source">src/utils/pricing.ts · lines 1–40</p><pre class="code">001  import { getActiveTaxConfig } from &quot;../config/taxes.config&quot;;
+002  
+003  export interface PriceBreakdown {
+004    nights: number;
+005    ratePerNight: number;
+006    subTotal: number;
+007    serviceCharge: number;
+008    taxAmount: number;
+009    cityTax: number;
+010    totalAmount: number;
+011    pricingMode: &quot;INCLUDED&quot; | &quot;EXCLUDED&quot;;
+012    currency: string;
+013  }
+014  
+015  export function computeBookingPrice(ratePerNight: number, nights: number): PriceBreakdown {
+016    const taxInfo = getActiveTaxConfig();
+017    const subTotal = ratePerNight * nights;
+018  
+019    let serviceCharge = 0;
+020    let taxAmount = 0;
+021    let cityTax = 0;
+022    let totalAmount = subTotal;
+023  
+024    if (taxInfo.taxPricingMode === &quot;EXCLUDED&quot;) {
+025      // Taxes are added on top of base rate
+026      if (taxInfo.serviceChargePercentage &gt; 0) {
+027        serviceCharge = (subTotal * taxInfo.serviceChargePercentage) / 100;
+028      }
+029  
+030      const taxableAmount = subTotal + serviceCharge;
+031      if (taxInfo.vatPercentage &gt; 0) {
+032        taxAmount = (taxableAmount * taxInfo.vatPercentage) / 100;
+033      }
+034  
+035      if (taxInfo.cityTaxAmount &gt; 0) {
+036        cityTax = taxInfo.cityTaxAmount * nights;
+037      }
+038  
+039      totalAmount = Math.round((subTotal + serviceCharge + taxAmount + cityTax) * 100) / 100;
+040    } else {</pre><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>84 / 100</span></footer></section><section class="sheet" id="p85"><div class="k">SOURCE APPENDIX</div><h1>Price calculation</h1><p class="source">src/utils/pricing.ts · lines 41–60</p><pre class="code">041      // Taxes are included in room rate
+042      totalAmount = subTotal;
+043      if (taxInfo.vatPercentage &gt; 0) {
+044        // Back-calculate portion of price that represents VAT for invoice transparency
+045        taxAmount = Math.round(((subTotal * taxInfo.vatPercentage) / (100 + taxInfo.vatPercentage)) * 100) / 100;
+046      }
+047    }
+048  
+049    return {
+050      nights,
+051      ratePerNight,
+052      subTotal,
+053      serviceCharge: Math.round(serviceCharge * 100) / 100,
+054      taxAmount: Math.round(taxAmount * 100) / 100,
+055      cityTax: Math.round(cityTax * 100) / 100,
+056      totalAmount,
+057      pricingMode: taxInfo.taxPricingMode,
+058      currency: taxInfo.currency || &quot;USD&quot;,
+059    };
+060  }</pre><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>85 / 100</span></footer></section><section class="sheet" id="p86"><div class="k">SOURCE APPENDIX</div><h1>Review moderation</h1><p class="source">src/app/api/v1/reviews/route.ts · lines 1–40</p><pre class="code">001  import { NextRequest } from &quot;next/server&quot;;
+002  import { db } from &quot;@/lib/db/client&quot;;
+003  import { createReviewSchema } from &quot;@/validations/review.schema&quot;;
+004  import { sendSuccess, sendError } from &quot;@/utils/api-response&quot;;
+005  import { getCurrentUserSession } from &quot;@/lib/auth/session&quot;;
+006  import { BookingStatus } from &quot;@prisma/client&quot;;
+007  
+008  export async function GET(req: NextRequest) {
+009    try {
+010      const roomId = req.nextUrl.searchParams.get(&quot;roomId&quot;);
+011      const roomTypeId = req.nextUrl.searchParams.get(&quot;roomTypeId&quot;);
+012  
+013      const whereClause: any = {
+014        isApproved: true,
+015      };
+016  
+017      if (roomId) {
+018        whereClause.booking = { roomId };
+019      } else if (roomTypeId) {
+020        whereClause.booking = {
+021          room: {
+022            roomTypeId,
+023          },
+024        };
+025      }
+026  
+027      const reviews = await db.review.findMany({
+028        where: whereClause,
+029        include: {
+030          user: {
+031            select: {
+032              firstName: true,
+033              lastName: true,
+034              avatarUrl: true,
+035              country: true,
+036            },
+037          },
+038          booking: {
+039            select: {
+040              room: {</pre><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>86 / 100</span></footer></section><section class="sheet" id="p87"><div class="k">SOURCE APPENDIX</div><h1>Review moderation</h1><p class="source">src/app/api/v1/reviews/route.ts · lines 41–80</p><pre class="code">041                select: {
+042                  roomNumber: true,
+043                  roomType: {
+044                    select: {
+045                      name: true,
+046                    },
+047                  },
+048                },
+049              },
+050            },
+051          },
+052        },
+053        orderBy: { createdAt: &quot;desc&quot; },
+054      });
+055  
+056      const formattedReviews = reviews.map((r) =&gt; ({
+057        id: r.id,
+058        rating: r.rating,
+059        title: r.title,
+060        comment: r.comment,
+061        createdAt: r.createdAt.toISOString(),
+062        user: {
+063          firstName: r.user.firstName,
+064          lastNameInitial: r.user.lastName ? `${r.user.lastName[0]}.` : &quot;&quot;,
+065          avatarUrl: r.user.avatarUrl,
+066          country: r.user.country,
+067        },
+068        roomTypeName: r.booking.room.roomType?.name || &quot;Luxury Suite&quot;,
+069      }));
+070  
+071      return sendSuccess(formattedReviews, &quot;Reviews retrieved successfully&quot;);
+072    } catch (error: any) {
+073      console.error(&quot;Error in public reviews GET:&quot;, error);
+074      return sendError(error.message || &quot;Failed to retrieve reviews&quot;, 400);
+075    }
+076  }
+077  
+078  // POST /api/v1/reviews — a signed-in guest reviews one of their completed stays.
+079  // Reviews stay hidden until a hotel admin approves them.
+080  export async function POST(req: NextRequest) {</pre><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>87 / 100</span></footer></section><section class="sheet" id="p88"><div class="k">SOURCE APPENDIX</div><h1>Review moderation</h1><p class="source">src/app/api/v1/reviews/route.ts · lines 81–120</p><pre class="code">081    const session = await getCurrentUserSession();
+082    if (!session) return sendError(&quot;Please sign in to write a review&quot;, 401);
+083  
+084    try {
+085      const body = await req.json();
+086      const parsed = createReviewSchema.safeParse(body);
+087      if (!parsed.success) {
+088        return sendError(parsed.error.errors[0]?.message || &quot;Invalid review&quot;, 400);
+089      }
+090      const data = parsed.data;
+091  
+092      const booking = await db.booking.findUnique({
+093        where: { id: data.bookingId },
+094        include: { review: true },
+095      });
+096  
+097      if (!booking || booking.userId !== session.userId) {
+098        return sendError(&quot;Booking not found&quot;, 404);
+099      }
+100      if (booking.status !== BookingStatus.CHECKED_OUT) {
+101        return sendError(&quot;You can review your stay after you have checked out.&quot;, 409);
+102      }
+103      if (booking.review) {
+104        return sendError(&quot;You have already reviewed this stay.&quot;, 409);
+105      }
+106  
+107      const review = await db.review.create({
+108        data: {
+109          bookingId: booking.id,
+110          userId: session.userId,
+111          rating: data.rating,
+112          title: data.title?.trim() || null,
+113          comment: data.comment.trim(),
+114          isApproved: false, // requires admin approval before it is shown publicly
+115        },
+116      });
+117  
+118      return sendSuccess(
+119        { id: review.id, rating: review.rating, isApproved: review.isApproved },
+120        &quot;Thank you! Your review will appear on the website once the hotel approves it.&quot;,</pre><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>88 / 100</span></footer></section><section class="sheet" id="p89"><div class="k">SOURCE APPENDIX</div><h1>Review moderation</h1><p class="source">src/app/api/v1/reviews/route.ts · lines 121–127</p><pre class="code">121        201
+122      );
+123    } catch (error: any) {
+124      console.error(&quot;Error submitting review:&quot;, error);
+125      return sendError(&quot;Failed to submit review&quot;, 500);
+126    }
+127  }</pre><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>89 / 100</span></footer></section><section class="sheet" id="p90"><div class="k">SOURCE APPENDIX</div><h1>Room inventory</h1><p class="source">src/app/api/v1/admin/rooms/route.ts · lines 1–40</p><pre class="code">001  import { NextRequest, NextResponse } from &quot;next/server&quot;;
+002  import { db } from &quot;@/lib/db/client&quot;;
+003  import { RoomStatus } from &quot;@prisma/client&quot;;
+004  
+005  function parseAmenityIds(value: unknown): string[] | undefined {
+006    if (value === undefined) return undefined;
+007    if (!Array.isArray(value)) return [];
+008    return Array.from(new Set(value.filter((v): v is string =&gt; typeof v === &quot;string&quot; &amp;&amp; v.length &gt; 0)));
+009  }
+010  
+011  function parseSize(value: unknown): number | null {
+012    const n = Number(value);
+013    return value === null || value === undefined || value === &quot;&quot; || !Number.isFinite(n) || n &lt;= 0 ? null : Math.round(n);
+014  }
+015  
+016  function parsePrice(value: unknown): number | null {
+017    const n = Number(value);
+018    return value === null || value === undefined || value === &quot;&quot; || !Number.isFinite(n) || n &lt;= 0 ? null : n;
+019  }
+020  
+021  const roomInclude = {
+022    roomType: true,
+023    images: { orderBy: { displayOrder: &quot;asc&quot; as const } },
+024    roomAmenities: { include: { amenity: true } },
+025  };
+026  
+027  // GET /api/v1/admin/rooms
+028  export async function GET(req: NextRequest) {
+029    try {
+030      const { searchParams } = new URL(req.url);
+031      const floor = searchParams.get(&quot;floor&quot;);
+032      const status = searchParams.get(&quot;status&quot;);
+033      const roomTypeId = searchParams.get(&quot;roomTypeId&quot;);
+034  
+035      const where: any = {};
+036      if (floor &amp;&amp; floor !== &quot;ALL&quot;) {
+037        where.floor = Number(floor);
+038      }
+039      if (status &amp;&amp; status !== &quot;ALL&quot;) {
+040        where.status = status as RoomStatus;</pre><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>90 / 100</span></footer></section><section class="sheet" id="p91"><div class="k">SOURCE APPENDIX</div><h1>Room inventory</h1><p class="source">src/app/api/v1/admin/rooms/route.ts · lines 41–80</p><pre class="code">041      }
+042      if (roomTypeId &amp;&amp; roomTypeId !== &quot;ALL&quot;) {
+043        where.roomTypeId = roomTypeId;
+044      }
+045  
+046      const rooms = await db.room.findMany({
+047        where,
+048        include: roomInclude,
+049        orderBy: [{ floor: &quot;asc&quot; }, { roomNumber: &quot;asc&quot; }],
+050      });
+051  
+052      const [roomTypes, amenities] = await Promise.all([
+053        db.roomType.findMany({ orderBy: { name: &quot;asc&quot; } }),
+054        db.amenity.findMany({ orderBy: [{ category: &quot;asc&quot; }, { name: &quot;asc&quot; }] }),
+055      ]);
+056  
+057      return NextResponse.json({
+058        success: true,
+059        data: {
+060          rooms,
+061          roomTypes,
+062          amenities,
+063        },
+064      });
+065    } catch (error: any) {
+066      console.error(&quot;Error fetching rooms:&quot;, error);
+067      return NextResponse.json(
+068        { success: false, error: &quot;Failed to fetch room inventory&quot; },
+069        { status: 500 }
+070      );
+071    }
+072  }
+073  
+074  // POST /api/v1/admin/rooms
+075  export async function POST(req: NextRequest) {
+076    try {
+077      const body = await req.json();
+078      const { roomNumber, roomTypeId, floor, status, customPrice, imageUrl, sizeSqM } = body;
+079      const amenityIds = parseAmenityIds(body.amenityIds) ?? [];
+080  </pre><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>91 / 100</span></footer></section><section class="sheet" id="p92"><div class="k">SOURCE APPENDIX</div><h1>Room inventory</h1><p class="source">src/app/api/v1/admin/rooms/route.ts · lines 81–120</p><pre class="code">081      if (!roomNumber || !roomTypeId) {
+082        return NextResponse.json(
+083          { success: false, error: &quot;Room number and room type are required&quot; },
+084          { status: 400 }
+085        );
+086      }
+087  
+088      // Check if room number already exists
+089      const existing = await db.room.findUnique({
+090        where: { roomNumber: String(roomNumber).trim() },
+091      });
+092  
+093      if (existing) {
+094        return NextResponse.json(
+095          { success: false, error: `Room #${roomNumber} already exists in inventory.` },
+096          { status: 409 }
+097        );
+098      }
+099  
+100      // Verify roomType exists
+101      const rt = await db.roomType.findUnique({
+102        where: { id: roomTypeId },
+103      });
+104      if (!rt) {
+105        return NextResponse.json(
+106          { success: false, error: &quot;Selected room type does not exist.&quot; },
+107          { status: 404 }
+108        );
+109      }
+110  
+111      const room = await db.room.create({
+112        data: {
+113          roomNumber: String(roomNumber).trim(),
+114          roomTypeId,
+115          floor: Number(floor) || 1,
+116          status: (status as RoomStatus) || RoomStatus.AVAILABLE,
+117          customPrice: parsePrice(customPrice),
+118          sizeSqM: parseSize(sizeSqM),
+119          roomAmenities: amenityIds.length
+120            ? { create: amenityIds.map((amenityId) =&gt; ({ amenityId })) }</pre><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>92 / 100</span></footer></section><section class="sheet" id="p93"><div class="k">SOURCE APPENDIX</div><h1>Room inventory</h1><p class="source">src/app/api/v1/admin/rooms/route.ts · lines 121–160</p><pre class="code">121            : undefined,
+122          images: imageUrl
+123            ? {
+124                create: [
+125                  {
+126                    imageUrl: imageUrl.trim(),
+127                    altText: `Room ${roomNumber}`,
+128                    isFeatured: true,
+129                    displayOrder: 1,
+130                  },
+131                ],
+132              }
+133            : undefined,
+134        },
+135        include: roomInclude,
+136      });
+137  
+138      return NextResponse.json(
+139        {
+140          success: true,
+141          data: room,
+142          message: `Physical Room #${roomNumber} registered successfully!`,
+143        },
+144        { status: 201 }
+145      );
+146    } catch (error: any) {
+147      console.error(&quot;Error creating physical room:&quot;, error);
+148      if (error.code === &quot;P2002&quot;) {
+149        return NextResponse.json(
+150          { success: false, error: &quot;A room with this room number already exists.&quot; },
+151          { status: 409 }
+152        );
+153      }
+154      return NextResponse.json(
+155        { success: false, error: error.message || &quot;Failed to create physical room&quot; },
+156        { status: 500 }
+157      );
+158    }
+159  }
+160  </pre><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>93 / 100</span></footer></section><section class="sheet" id="p94"><div class="k">SOURCE APPENDIX</div><h1>Room inventory</h1><p class="source">src/app/api/v1/admin/rooms/route.ts · lines 161–200</p><pre class="code">161  // PUT /api/v1/admin/rooms
+162  export async function PUT(req: NextRequest) {
+163    try {
+164      const body = await req.json();
+165      const { id, roomNumber, roomTypeId, floor, status, customPrice, imageUrl, sizeSqM } = body;
+166      const amenityIds = parseAmenityIds(body.amenityIds);
+167  
+168      if (!id || !roomNumber || !roomTypeId) {
+169        return NextResponse.json(
+170          { success: false, error: &quot;Room ID, number, and room type are required&quot; },
+171          { status: 400 }
+172        );
+173      }
+174  
+175      // Check duplicate room number
+176      const duplicate = await db.room.findFirst({
+177        where: {
+178          roomNumber: String(roomNumber).trim(),
+179          NOT: { id },
+180        },
+181      });
+182      if (duplicate) {
+183        return NextResponse.json(
+184          { success: false, error: `Another room with number #${roomNumber} already exists.` },
+185          { status: 409 }
+186        );
+187      }
+188  
+189      await db.room.update({
+190        where: { id },
+191        data: {
+192          roomNumber: String(roomNumber).trim(),
+193          roomTypeId,
+194          floor: Number(floor) || 1,
+195          status: (status as RoomStatus) || RoomStatus.AVAILABLE,
+196          customPrice: parsePrice(customPrice),
+197          sizeSqM: parseSize(sizeSqM),
+198          // Replace the room&#x27;s specifications when the form sends them
+199          roomAmenities:
+200            amenityIds !== undefined</pre><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>94 / 100</span></footer></section><section class="sheet" id="p95"><div class="k">SOURCE APPENDIX</div><h1>Room inventory</h1><p class="source">src/app/api/v1/admin/rooms/route.ts · lines 201–240</p><pre class="code">201              ? { deleteMany: {}, create: amenityIds.map((amenityId) =&gt; ({ amenityId })) }
+202              : undefined,
+203        },
+204      });
+205  
+206      if (imageUrl) {
+207        // Upsert featured image
+208        const existingImg = await db.roomImage.findFirst({
+209          where: { roomId: id, isFeatured: true },
+210        });
+211        if (existingImg) {
+212          await db.roomImage.update({
+213            where: { id: existingImg.id },
+214            data: { imageUrl: imageUrl.trim() },
+215          });
+216        } else {
+217          await db.roomImage.create({
+218            data: {
+219              roomId: id,
+220              imageUrl: imageUrl.trim(),
+221              altText: `Room ${roomNumber}`,
+222              isFeatured: true,
+223              displayOrder: 1,
+224            },
+225          });
+226        }
+227      }
+228  
+229      const updated = await db.room.findUnique({ where: { id }, include: roomInclude });
+230  
+231      return NextResponse.json({
+232        success: true,
+233        data: updated,
+234        message: `Room #${roomNumber} updated successfully.`,
+235      });
+236    } catch (error: any) {
+237      console.error(&quot;Error updating room:&quot;, error);
+238      return NextResponse.json(
+239        { success: false, error: error.message || &quot;Failed to update room&quot; },
+240        { status: 500 }</pre><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>95 / 100</span></footer></section><section class="sheet" id="p96"><div class="k">SOURCE APPENDIX</div><h1>Room inventory</h1><p class="source">src/app/api/v1/admin/rooms/route.ts · lines 241–280</p><pre class="code">241      );
+242    }
+243  }
+244  
+245  // DELETE /api/v1/admin/rooms?id=...
+246  export async function DELETE(req: NextRequest) {
+247    try {
+248      const { searchParams } = new URL(req.url);
+249      const id = searchParams.get(&quot;id&quot;);
+250  
+251      if (!id) {
+252        return NextResponse.json(
+253          { success: false, error: &quot;Room ID is required&quot; },
+254          { status: 400 }
+255        );
+256      }
+257  
+258      // Never delete guest bookings as a side effect of removing a room
+259      const bookingCount = await db.booking.count({ where: { roomId: id } });
+260      if (bookingCount &gt; 0) {
+261        return NextResponse.json(
+262          {
+263            success: false,
+264            error: `This room has ${bookingCount} booking(s), so it cannot be deleted. Set it to &quot;Out of Service&quot; instead.`,
+265          },
+266          { status: 409 }
+267        );
+268      }
+269  
+270      await db.$transaction([
+271        db.roomAmenity.deleteMany({ where: { roomId: id } }),
+272        db.roomImage.deleteMany({ where: { roomId: id } }),
+273        db.room.delete({ where: { id } }),
+274      ]);
+275  
+276      return NextResponse.json({
+277        success: true,
+278        message: &quot;Room deleted from inventory successfully&quot;,
+279      });
+280    } catch (error: any) {</pre><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>96 / 100</span></footer></section><section class="sheet" id="p97"><div class="k">SOURCE APPENDIX</div><h1>Room inventory</h1><p class="source">src/app/api/v1/admin/rooms/route.ts · lines 281–287</p><pre class="code">281      console.error(&quot;Error deleting room:&quot;, error);
+282      return NextResponse.json(
+283        { success: false, error: error.message || &quot;Failed to delete room&quot; },
+284        { status: 500 }
+285      );
+286    }
+287  }</pre><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>97 / 100</span></footer></section><section class="sheet" id="p98"><div class="k">SOURCE APPENDIX</div><h1>Front-desk bookings</h1><p class="source">src/app/api/v1/admin/bookings/route.ts · lines 1–40</p><pre class="code">001  import { NextRequest, NextResponse } from &quot;next/server&quot;;
+002  import { db } from &quot;@/lib/db/client&quot;;
+003  import { BookingStatus, PaymentStatus, RoleType, RoomStatus } from &quot;@prisma/client&quot;;
+004  import { computeBookingPrice } from &quot;@/utils/pricing&quot;;
+005  import { ACTIVE_BOOKING_STATUSES, parseStayDate } from &quot;@/features/rooms/server/public-rooms&quot;;
+006  import { sendBookingInvoiceEmail, sendBookingStatusEmail } from &quot;@/lib/email/booking-emails&quot;;
+007  
+008  /** Allowed booking status transitions for front-desk staff. */
+009  const ALLOWED_TRANSITIONS: Record&lt;BookingStatus, BookingStatus[]&gt; = {
+010    PENDING: [BookingStatus.CONFIRMED, BookingStatus.CANCELLED],
+011    CONFIRMED: [BookingStatus.CHECKED_IN, BookingStatus.CANCELLED],
+012    CHECKED_IN: [BookingStatus.CHECKED_OUT],
+013    CHECKED_OUT: [],
+014    CANCELLED: [],
+015  };
+016  
+017  // GET /api/v1/admin/bookings
+018  export async function GET(req: NextRequest) {
+019    try {
+020      const { searchParams } = new URL(req.url);
+021      const status = searchParams.get(&quot;status&quot;);
+022      const search = searchParams.get(&quot;search&quot;);
+023  
+024      const where: any = {};
+025      if (status &amp;&amp; status !== &quot;ALL&quot;) {
+026        where.status = status as BookingStatus;
+027      }
+028  
+029      if (search &amp;&amp; search.trim()) {
+030        const q = search.trim();
+031        where.OR = [
+032          { bookingNumber: { contains: q, mode: &quot;insensitive&quot; } },
+033          { user: { firstName: { contains: q, mode: &quot;insensitive&quot; } } },
+034          { user: { lastName: { contains: q, mode: &quot;insensitive&quot; } } },
+035          { user: { email: { contains: q, mode: &quot;insensitive&quot; } } },
+036          { room: { roomNumber: { contains: q, mode: &quot;insensitive&quot; } } },
+037        ];
+038      }
+039  
+040      const bookings = await db.booking.findMany({</pre><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>98 / 100</span></footer></section><section class="sheet" id="p99"><div class="k">SOURCE APPENDIX</div><h1>Front-desk bookings</h1><p class="source">src/app/api/v1/admin/bookings/route.ts · lines 41–80</p><pre class="code">041        where,
+042        include: {
+043          user: true,
+044          room: {
+045            include: {
+046              roomType: true,
+047              images: { take: 1 },
+048            },
+049          },
+050          payments: true,
+051        },
+052        orderBy: { createdAt: &quot;desc&quot; },
+053      });
+054  
+055      return NextResponse.json({
+056        success: true,
+057        data: bookings,
+058      });
+059    } catch (error: any) {
+060      console.error(&quot;Error fetching admin bookings:&quot;, error);
+061      return NextResponse.json(
+062        { success: false, error: &quot;Failed to fetch reservations&quot; },
+063        { status: 500 }
+064      );
+065    }
+066  }
+067  
+068  // POST /api/v1/admin/bookings (Create Walk-in Reservation from Front Desk)
+069  export async function POST(req: NextRequest) {
+070    try {
+071      const body = await req.json();
+072      const {
+073        firstName,
+074        lastName,
+075        email,
+076        phone,
+077        roomId,
+078        checkInDate,
+079        checkOutDate,
+080        adults,</pre><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>99 / 100</span></footer></section><section class="sheet" id="p100"><div class="k">SOURCE APPENDIX</div><h1>Front-desk bookings</h1><p class="source">src/app/api/v1/admin/bookings/route.ts · lines 81–120</p><pre class="code">081        children,
+082        paymentMethod, // &#x27;cash&#x27;, &#x27;card_present&#x27;, &#x27;bank_transfer&#x27;, &#x27;unpaid&#x27;
+083        specialRequests,
+084      } = body;
+085  
+086      if (!firstName || !lastName || !email || !roomId || !checkInDate || !checkOutDate) {
+087        return NextResponse.json(
+088          { success: false, error: &quot;Guest name, email, room, and stay dates are required&quot; },
+089          { status: 400 }
+090        );
+091      }
+092  
+093      // 1. Verify physical room
+094      const room = await db.room.findUnique({
+095        where: { id: roomId },
+096        include: { roomType: true },
+097      });
+098  
+099      if (!room) {
+100        return NextResponse.json(
+101          { success: false, error: &quot;Selected room does not exist&quot; },
+102          { status: 404 }
+103        );
+104      }
+105  
+106      if (room.status !== RoomStatus.AVAILABLE) {
+107        return NextResponse.json(
+108          { success: false, error: `Room ${room.roomNumber} is ${room.status.toLowerCase().replace(/_/g, &quot; &quot;)} and cannot be booked.` },
+109          { status: 409 }
+110        );
+111      }
+112  
+113      // 2. Validate dates, availability, capacity &amp; calculate pricing
+114      const start = parseStayDate(String(checkInDate).slice(0, 10));
+115      const end = parseStayDate(String(checkOutDate).slice(0, 10));
+116      if (!start || !end || end &lt;= start) {
+117        return NextResponse.json(
+118          { success: false, error: &quot;Check-out must be after check-in.&quot; },
+119          { status: 400 }
+120        );</pre><footer><span>HOTELLBOS · FINAL-YEAR PROJECT</span><span>100 / 100</span></footer></section></main></html>

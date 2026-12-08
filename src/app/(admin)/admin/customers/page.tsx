@@ -1,35 +1,74 @@
 import React from "react";
+import { db } from "@/lib/db/client";
+import { CustomersManagement } from "@/features/admin/customers/customers-management";
 
-export default function AdminCustomersPage() {
-  return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Customer Directory</h1>
-        <p className="text-xs text-slate-500 mt-1">Registered guests, stay histories, and contact info</p>
-      </div>
+export const dynamic = "force-dynamic";
 
-      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
-        <table className="min-w-full divide-y divide-slate-200 text-sm">
-          <thead className="bg-slate-50 text-slate-600 font-semibold">
-            <tr>
-              <th className="px-4 py-3 text-left">Customer</th>
-              <th className="px-4 py-3 text-left">Email</th>
-              <th className="px-4 py-3 text-left">Phone</th>
-              <th className="px-4 py-3 text-left">Total Stays</th>
-              <th className="px-4 py-3 text-right">Action</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            <tr>
-              <td className="px-4 py-3 font-semibold text-slate-900">John Doe</td>
-              <td className="px-4 py-3 text-slate-600">john.doe@example.com</td>
-              <td className="px-4 py-3 text-slate-600">+94 77 123 4567</td>
-              <td className="px-4 py-3 text-slate-600">3 Stays</td>
-              <td className="px-4 py-3 text-right text-xs text-sky-600 hover:underline">View History</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
+export const metadata = {
+  title: "Guest Profiles & CRM Directory | HotellBos PMS",
+  description: "Track guest loyalty tiers, lifetime stay spend, and contact dossiers.",
+};
+
+export default async function AdminCustomersPage() {
+  let customers: any[] = [];
+
+  try {
+    customers = await db.user.findMany({
+      include: {
+        role: true,
+        bookings: {
+          include: {
+            room: {
+              include: {
+                roomType: true,
+              },
+            },
+          },
+          orderBy: { createdAt: "desc" },
+        },
+        reviews: true,
+      },
+      orderBy: { createdAt: "desc" },
+    });
+  } catch (err) {
+    console.error("Error fetching customers in AdminCustomersPage:", err);
+  }
+
+  // Filter or prioritize customers (or exclude ADMIN if desired, but show all registered guests)
+  const customerGuests = customers.filter(
+    (c) => c.role?.name === "CUSTOMER" || c.bookings.length > 0
   );
+
+  const serializedCustomers = customerGuests.map((c) => ({
+    id: c.id,
+    firstName: c.firstName,
+    lastName: c.lastName,
+    email: c.email,
+    phoneNumber: c.phoneNumber,
+    country: c.country,
+    avatarUrl: c.avatarUrl,
+    createdAt: c.createdAt.toISOString(),
+    role: {
+      name: c.role?.name || "CUSTOMER",
+    },
+    bookings: c.bookings.map((b: any) => ({
+      id: b.id,
+      bookingNumber: b.bookingNumber,
+      checkInDate: b.checkInDate.toISOString(),
+      checkOutDate: b.checkOutDate.toISOString(),
+      totalNights: b.totalNights,
+      totalAmount: Number(b.totalAmount),
+      status: b.status,
+      room: b.room
+        ? {
+            roomNumber: b.room.roomNumber,
+            roomType: {
+              name: b.room.roomType?.name || "Suite",
+            },
+          }
+        : undefined,
+    })),
+  }));
+
+  return <CustomersManagement initialCustomers={serializedCustomers} />;
 }

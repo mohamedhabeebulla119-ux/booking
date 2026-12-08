@@ -1,28 +1,113 @@
 import React from "react";
-import { Card } from "@/components/ui/card";
+import { db } from "@/lib/db/client";
+import {
+  ReportsAnalytics,
+  BookingReportItem,
+  RoomInventoryMetric,
+  RoomTypePerformance,
+} from "@/features/admin/reports/reports-analytics";
 
-export default function AdminReportsPage() {
+export const dynamic = "force-dynamic";
+
+export const metadata = {
+  title: "Reports & Financial Analytics | HotellBos PMS",
+  description:
+    "Executive hospitality business intelligence, ADR, RevPAR, and revenue yield analytics for HotellBos.",
+};
+
+export default async function AdminReportsPage() {
+  let bookings: any[] = [];
+  let rooms: any[] = [];
+  let roomTypes: any[] = [];
+
+  try {
+    const [bookingsList, roomsList, roomTypesList] = await Promise.all([
+      db.booking.findMany({
+        include: {
+          user: {
+            select: {
+              firstName: true,
+              lastName: true,
+              email: true,
+            },
+          },
+          room: {
+            include: {
+              roomType: true,
+            },
+          },
+          payments: {
+            take: 1,
+            orderBy: { createdAt: "desc" },
+          },
+        },
+        orderBy: { createdAt: "desc" },
+      }),
+      db.room.findMany({
+        include: {
+          roomType: true,
+        },
+        orderBy: { roomNumber: "asc" },
+      }),
+      db.roomType.findMany({
+        include: {
+          rooms: true,
+        },
+      }),
+    ]);
+
+    bookings = bookingsList;
+    rooms = roomsList;
+    roomTypes = roomTypesList;
+  } catch (err) {
+    console.error("Error fetching reports data in AdminReportsPage:", err);
+  }
+
+  // Serialize Bookings
+  const serializedBookings: BookingReportItem[] = bookings.map((b) => ({
+    id: b.id,
+    bookingNumber: b.bookingNumber,
+    guestName: `${b.user?.firstName || "Guest"} ${b.user?.lastName || ""}`.trim(),
+    guestEmail: b.user?.email || "",
+    roomNumber: b.room?.roomNumber || "N/A",
+    roomTypeName: b.room?.roomType?.name || "Luxury Suite",
+    checkInDate: b.checkInDate ? b.checkInDate.toISOString() : "",
+    checkOutDate: b.checkOutDate ? b.checkOutDate.toISOString() : "",
+    totalNights: b.totalNights || 1,
+    totalAmount: Number(b.totalAmount || 0),
+    subTotal: Number(b.subTotal || 0),
+    taxAmount: Number(b.taxAmount || 0),
+    serviceCharge: Number(b.serviceCharge || 0),
+    currency: b.currency || "USD",
+    status: b.status,
+    createdAt: b.createdAt.toISOString(),
+    paymentGateway: b.payments?.[0]?.gateway || "Cash at Front Desk",
+    paymentStatus: b.payments?.[0]?.status || "PENDING",
+  }));
+
+  // Serialize Physical Rooms
+  const serializedRooms: RoomInventoryMetric[] = rooms.map((r) => ({
+    id: r.id,
+    roomNumber: r.roomNumber,
+    floor: r.floor,
+    status: r.status,
+    roomTypeName: r.roomType?.name || "Suite",
+    basePrice: Number(r.customPrice || r.roomType?.basePrice || 0),
+  }));
+
+  // Serialize Room Types
+  const serializedRoomTypes: RoomTypePerformance[] = roomTypes.map((rt) => ({
+    id: rt.id,
+    name: rt.name,
+    basePrice: Number(rt.basePrice || 0),
+    totalRooms: rt.rooms?.length || 0,
+  }));
+
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Reports & Analytics</h1>
-        <p className="text-xs text-slate-500 mt-1">Occupancy rates, revenue forecasts, and booking trends</p>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <Card>
-          <h3 className="font-semibold text-slate-800 mb-2">Monthly Revenue Breakdown</h3>
-          <div className="h-48 bg-slate-50 rounded flex items-center justify-center text-xs text-slate-400">
-            Revenue Chart Placeholder (LKR)
-          </div>
-        </Card>
-        <Card>
-          <h3 className="font-semibold text-slate-800 mb-2">Room Type Occupancy</h3>
-          <div className="h-48 bg-slate-50 rounded flex items-center justify-center text-xs text-slate-400">
-            Occupancy Comparison Chart Placeholder
-          </div>
-        </Card>
-      </div>
-    </div>
+    <ReportsAnalytics
+      bookings={serializedBookings}
+      rooms={serializedRooms}
+      roomTypes={serializedRoomTypes}
+    />
   );
 }

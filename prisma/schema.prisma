@@ -99,6 +99,7 @@ model Room {
   floor          Int             @default(1)
   status         RoomStatus      @default(AVAILABLE)
   customPrice    Decimal?        @db.Decimal(10, 2)
+  sizeSqM        Int?            // Room size in m² (overrides the room type size)
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
 

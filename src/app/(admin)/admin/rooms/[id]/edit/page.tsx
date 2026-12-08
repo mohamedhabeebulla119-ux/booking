@@ -6,16 +6,16 @@ import { Button } from "@/components/ui/button";
 export default function AdminEditRoomPage({ params }: { params: { id: string } }) {
   return (
     <div className="max-w-2xl space-y-6">
-      <Link href="/admin/rooms" className="text-xs text-sky-600 hover:underline">
+      <Link href="/admin/rooms" className="text-xs text-brand-600 hover:underline">
         ← Back to Rooms
       </Link>
-      <h1 className="text-2xl font-bold text-slate-900">Edit Room {params.id}</h1>
+      <h1 className="text-2xl font-bold text-neutral-900">Edit Room {params.id}</h1>
 
-      <div className="bg-white p-6 rounded-xl border border-slate-200 space-y-4">
+      <div className="bg-white p-6 rounded-xl border border-neutral-200 space-y-4">
         <Input label="Room Number" defaultValue={params.id} />
         <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">Status</label>
-          <select className="w-full border border-slate-300 rounded-lg p-2 text-sm bg-white">
+          <label className="block text-sm font-medium text-neutral-700 mb-1">Status</label>
+          <select className="w-full border border-neutral-300 rounded-lg p-2 text-sm bg-white">
             <option value="AVAILABLE">AVAILABLE</option>
             <option value="MAINTENANCE">MAINTENANCE</option>
             <option value="OUT_OF_SERVICE">OUT_OF_SERVICE</option>

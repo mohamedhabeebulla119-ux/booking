@@ -1,5 +1,11 @@
 import type { Config } from "tailwindcss";
 
+/**
+ * HotelBos design tokens — one pink accent on pure white.
+ * Use `brand-*` for anything interactive or highlighted, `neutral-*` for text,
+ * borders and surfaces. Semantic colours (emerald = success, amber = warning,
+ * red = error) are only for status messages and badges.
+ */
 const config: Config = {
   content: [
     "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
@@ -11,17 +17,20 @@ const config: Config = {
     extend: {
       colors: {
         brand: {
-          50: "#f0f9ff",
-          100: "#e0f2fe",
-          500: "#0284c7",
-          600: "#0369a1",
-          700: "#075985",
-          900: "#0c4a6e",
+          50: "#FDF2F6",
+          100: "#FCE7EF",
+          200: "#F9CFDF",
+          300: "#F4A7C3",
+          400: "#EB6F9C",
+          500: "#E0457F",
+          600: "#D6336C", // primary — white text on this passes WCAG AA
+          700: "#B82A5C",
+          800: "#96244D",
+          900: "#7A2142",
         },
-        gold: {
-          500: "#d97706",
-          600: "#b45309",
-        },
+      },
+      fontFamily: {
+        sans: ["var(--font-sans)", "system-ui", "-apple-system", "Segoe UI", "Roboto", "Arial", "sans-serif"],
       },
     },
   },
