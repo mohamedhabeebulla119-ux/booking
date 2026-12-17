@@ -32,6 +32,7 @@ export class NodeMailerProvider implements IMailerProvider {
     const from = options.from || process.env.EMAIL_FROM || process.env.SMTP_USER || "no-reply@localhost";
 
     if (!this.smtpConfigured) {
+      if (process.env.NODE_ENV === "production") return false;
       return this.saveToOutbox(from, options);
     }
 

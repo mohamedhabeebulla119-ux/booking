@@ -15,13 +15,14 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export default async function BookingDetailPage({ params }: { params: { bookingId: string } }) {
+export default async function BookingDetailPage({ params }: { params: Promise<{ bookingId: string }> }) {
   const session = await getCurrentUserSession();
-  if (!session) redirect(`/login?redirect=/bookings/${params.bookingId}`);
+  if (!session) redirect(`/login?redirect=/bookings/${(await params).bookingId}`);
 
-  const b = await getCustomerBooking(session.userId, decodeURIComponent(params.bookingId));
+  const b = await getCustomerBooking(session.userId, decodeURIComponent((await params).bookingId));
   if (!b) notFound();
 
+  const online = b.paymentMethod?.startsWith("Payments.lk");
   const paid = b.paymentStatus === "COMPLETED";
   const settings = getHotelSettings();
 
@@ -30,6 +31,7 @@ export default async function BookingDetailPage({ params }: { params: { bookingI
       <Link href="/bookings" className="text-xs text-brand-600 hover:underline">
         ← Back to bookings
       </Link>
+      {online && b.status === "PENDING" && <Link className="block font-bold text-brand-600" href={"/booking/payment/result?booking=" + b.id}>Resume or verify payment</Link>}
       <div className="flex justify-between items-start">
         <div>
           <h1 className="text-2xl font-bold text-neutral-900">Booking {b.bookingNumber}</h1>
@@ -63,7 +65,7 @@ export default async function BookingDetailPage({ params }: { params: { bookingI
           <div className="flex justify-between"><span>Taxes</span><span>{formatMoney(b.taxAmount, b.currency)}</span></div>
         )}
         <div className="flex justify-between font-semibold text-neutral-900 border-t border-neutral-100 pt-2">
-          <span>{paid ? "Total paid" : "Total due at hotel"}</span>
+          <span>{paid ? "Total paid" : online ? "Booking total" : "Total due at hotel"}</span>
           <span>{formatMoney(b.totalAmount, b.currency)}</span>
         </div>
       </div>

@@ -1,5 +1,7 @@
 "use client";
 
+import { getCountries, getCountryCallingCode, parsePhoneNumberFromString, type CountryCode } from "libphonenumber-js/min";
+
 import React, { useState, useEffect, Suspense } from "react";
 import { useHotelInfo } from "@/features/settings/use-hotel-info";
 import { isoDateFromToday } from "@/utils/date";
@@ -21,6 +23,18 @@ import {
   HelpCircle,
 } from "lucide-react";
 
+const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
+const regions = getCountries().map(code => ({
+  code, name: regionNames.of(code) || code, prefix: "+" + getCountryCallingCode(code),
+})).sort((a, b) => a.name.localeCompare(b.name, "en"));
+
+const arrivalOptions = [
+  "2 PM – Normal check-in",
+  "6 PM – Evening arrival",
+  "11 PM – Late arrival",
+  "10 AM – Early check-in request"
+];
+
 function CheckoutContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -41,10 +55,17 @@ function CheckoutContent() {
   const [firstName, setFirstName] = useState(user?.firstName || "");
   const [lastName, setLastName] = useState(user?.lastName || "");
   const [email, setEmail] = useState(user?.email || "");
-  const [country, setCountry] = useState("United States");
-  const [phonePrefix, setPhonePrefix] = useState("+1");
+  const [residence, setResidence] = useState<CountryCode>("US");
+  const [phoneRegion, setPhoneRegion] = useState<CountryCode>("US");
+  const country = regionNames.of(residence) || residence;
   const [phoneNumber, setPhoneNumber] = useState("");
-  const [arrivalTime, setArrivalTime] = useState("At check-in time");
+  const parsedPhone = parsePhoneNumberFromString(phoneNumber.trim(), {
+    defaultCountry: phoneRegion, extract: false,
+  });
+  const contactNumber = parsedPhone?.isPossible() &&
+    parsedPhone.countryCallingCode === getCountryCallingCode(phoneRegion)
+    ? parsedPhone.formatInternational() : "";
+  const [arrivalTime, setArrivalTime] = useState(arrivalOptions[0]);
   const [specialRequests, setSpecialRequests] = useState("");
 
   // Policy checkbox
@@ -90,15 +111,19 @@ function CheckoutContent() {
       pricePerNight: basePricePerNight.toString(),
       roomSubtotal: grandTotal.toString(),
       total: grandTotal.toString(),
-      firstName,
-      lastName,
-      email,
-      phone: `${phonePrefix} ${phoneNumber}`,
-      country,
-      arrivalTime,
-      specialRequests,
       image: roomImageParam,
     });
+    const draft = crypto.randomUUID();
+    try {
+      sessionStorage.setItem("hotel-checkout:" + draft, JSON.stringify({
+        firstName, lastName, email, phone: contactNumber,
+        country, arrivalTime, specialRequests, expires: Date.now() + 1800000,
+      }));
+    } catch {
+      setFormError("Allow session storage to continue checkout.");
+      return;
+    }
+    paymentParams.set("draft", draft);
     router.push(`/booking/payment?${paymentParams.toString()}`);
   };
 
@@ -119,8 +144,8 @@ function CheckoutContent() {
       setFormError("Please enter a valid email address for your confirmation voucher.");
       return;
     }
-    if (!phoneNumber.trim()) {
-      setFormError("Please provide a contact phone number.");
+    if (!contactNumber) {
+      setFormError("Please enter a valid phone number for the selected calling code.");
       return;
     }
     if (!agreedToTerms) {
@@ -268,19 +293,19 @@ function CheckoutContent() {
                       Country of Residence
                     </label>
                     <select
-                      value={country}
-                      onChange={(e) => setCountry(e.target.value)}
+                      aria-label="Country of residence"
+                      autoComplete="country"
+                      value={residence}
+                      onChange={(e) => {
+                        const code = e.target.value as CountryCode;
+                        setResidence(code);
+                        setPhoneRegion(code);
+                      }}
                       className="w-full px-4 py-3 rounded-xl border border-neutral-200 focus:border-brand-600 focus:outline-none text-neutral-900 font-semibold bg-neutral-50/50 cursor-pointer"
                     >
-                      <option value="United States">United States</option>
-                      <option value="United Kingdom">United Kingdom</option>
-                      <option value="Sri Lanka">Sri Lanka</option>
-                      <option value="Germany">Germany</option>
-                      <option value="France">France</option>
-                      <option value="Australia">Australia</option>
-                      <option value="United Arab Emirates">United Arab Emirates</option>
-                      <option value="India">India</option>
-                      <option value="Canada">Canada</option>
+                      {regions.map(({ code, name }) => (
+                        <option key={code} value={code}>{name}</option>
+                      ))}
                     </select>
                   </div>
 
@@ -290,25 +315,22 @@ function CheckoutContent() {
                     </label>
                     <div className="flex gap-2">
                       <select
-                        value={phonePrefix}
-                        onChange={(e) => setPhonePrefix(e.target.value)}
-                        className="w-24 px-2 py-3 rounded-xl border border-neutral-200 focus:border-brand-600 focus:outline-none text-neutral-900 font-semibold bg-neutral-50/50 text-xs"
+                        aria-label="Phone country code"
+                        value={phoneRegion}
+                        onChange={(e) => setPhoneRegion(e.target.value as CountryCode)}
+                        className="w-28 shrink-0 truncate px-2 py-3 rounded-xl border border-neutral-200 focus:border-brand-600 focus:outline-none text-neutral-900 font-semibold bg-neutral-50/50 text-xs"
                       >
-                        <option value="+1">+1 (US)</option>
-                        <option value="+44">+44 (UK)</option>
-                        <option value="+94">+94 (LK)</option>
-                        <option value="+49">+49 (DE)</option>
-                        <option value="+33">+33 (FR)</option>
-                        <option value="+61">+61 (AU)</option>
-                        <option value="+971">+971 (AE)</option>
+                        {regions.map(({ code, name, prefix }) => (
+                          <option key={code} value={code}>{prefix} ({code}) {name}</option>
+                        ))}
                       </select>
                       <input
                         type="tel"
                         required
                         value={phoneNumber}
                         onChange={(e) => setPhoneNumber(e.target.value)}
-                        placeholder="712345678"
-                        className="flex-1 px-4 py-3 rounded-xl border border-neutral-200 focus:border-brand-600 focus:outline-none text-neutral-900 font-semibold bg-neutral-50/50"
+                        aria-label="Phone number" autoComplete="tel-national" inputMode="tel" maxLength={32} placeholder="Phone number"
+                        className="min-w-0 flex-1 px-3 py-3 rounded-xl border border-neutral-200 focus:border-brand-600 focus:outline-none text-neutral-900 font-semibold bg-neutral-50/50"
                       />
                     </div>
                   </div>
@@ -328,15 +350,14 @@ function CheckoutContent() {
                       <span>Estimated Check-in Arrival Window</span>
                     </label>
                     <select
+                      aria-label="Estimated check-in arrival time"
                       value={arrivalTime}
                       onChange={(e) => setArrivalTime(e.target.value)}
                       className="w-full px-4 py-3 rounded-xl border border-neutral-200 focus:border-brand-600 focus:outline-none text-neutral-900 font-semibold bg-neutral-50/50 cursor-pointer"
                     >
-                      <option value="At check-in time">At check-in time{hotel ? ` (from ${hotel.checkInTime})` : ""}</option>
-                      <option value="Afternoon">Afternoon</option>
-                      <option value="Evening">Evening</option>
-                      <option value="Late night">Late night</option>
-                      <option value="Early arrival request">Early arrival (please ask, subject to availability)</option>
+                      {arrivalOptions.map((option) => (
+                        <option key={option} value={option}>{option}</option>
+                      ))}
                     </select>
                   </div>
 
@@ -439,11 +460,11 @@ function CheckoutContent() {
 
                     <div className="flex justify-between text-neutral-600">
                       <span>Taxes & Fees</span>
-                      <span className="text-neutral-700 font-semibold">{hotel ? (hotel.taxPricingMode === "INCLUDED" ? "Included" : "Added at confirmation") : ""}</span>
+                      <span className="text-neutral-700 font-semibold">{hotel ? (hotel.taxPricingMode === "INCLUDED" ? "Included" : "Calculated before payment") : ""}</span>
                     </div>
 
                     <div className="border-t border-neutral-200 pt-3 flex justify-between items-baseline font-bold text-neutral-900 text-sm">
-                      <span>Total Amount Due</span>
+                      <span>Estimated total</span>
                       <span className="text-2xl text-brand-600 font-bold">
                         ${grandTotal}
                       </span>

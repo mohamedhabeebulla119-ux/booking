@@ -1,3 +1,5 @@
+import sharp from "sharp";
+import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
@@ -6,6 +8,8 @@ import path from "path";
 // Handles multipart/form-data image uploads and stores them in /public/uploads/rooms
 export async function POST(req: NextRequest) {
   try {
+    const size = Number(req.headers.get("content-length"));
+    if (!size || size > 6 * 1024 * 1024) return NextResponse.json({ error: "Invalid size" }, { status: 413 });
     const formData = await req.formData();
     const file = formData.get("file") as File | null;
 
@@ -16,20 +20,19 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
-
+    if (typeof file === "string" || file.size > 5242880) return NextResponse.json({ error: "Maximum size 5 MB" }, { status: 413 });
+    const image = sharp(Buffer.from(await file.arrayBuffer()), { limitInputPixels: 25000000 });
+    const meta = await image.metadata().catch(() => null);
+    if (!meta?.format || !["jpeg", "png", "webp"].includes(meta.format)) {
+      return NextResponse.json({ error: "Choose a JPEG, PNG or WebP image" }, { status: 415 });
+    }
+    const buffer = await image.rotate().resize({ width: 2400, withoutEnlargement: true }).webp().toBuffer();
     const uploadDir = path.join(process.cwd(), "public", "uploads", "rooms");
     if (!fs.existsSync(uploadDir)) {
       fs.mkdirSync(uploadDir, { recursive: true });
     }
 
-    const originalExt = path.extname(file.name) || ".jpg";
-    const cleanBaseName = path
-      .basename(file.name, originalExt)
-      .toLowerCase()
-      .replace(/[^a-z0-9_-]/g, "_");
-    const uniqueFileName = `${cleanBaseName || "room"}_${Date.now()}${originalExt}`;
+    const uniqueFileName = randomUUID() + ".webp";
     const filePath = path.join(uploadDir, uniqueFileName);
 
     fs.writeFileSync(filePath, buffer);
@@ -45,7 +48,7 @@ export async function POST(req: NextRequest) {
   } catch (error: any) {
     console.error("Error saving uploaded image:", error);
     return NextResponse.json(
-      { success: false, error: error.message || "Failed to process image upload" },
+      { success: false, error: "Failed to process image upload" },
       { status: 500 }
     );
   }

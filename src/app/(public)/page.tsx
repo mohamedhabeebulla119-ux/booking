@@ -6,7 +6,7 @@ import { TiffanyHero } from "@/components/home/tiffany-hero";
 
 export default function CustomerHomePage() {
   return (
-    <main className="min-h-screen bg-white">
+    <main className="bg-white">
       {/* 1. Transparent Luxury Top Navigation Bar */}
       <TiffanyHeader />
 

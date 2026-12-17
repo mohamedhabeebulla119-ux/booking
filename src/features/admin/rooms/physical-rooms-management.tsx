@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { MAX_ROOM_PHOTOS } from "@/lib/room-photos";
 import {
   BedDouble,
   Plus,
@@ -102,7 +103,8 @@ export const PhysicalRoomsManagement: React.FC<PhysicalRoomsManagementProps> = (
   const [formFloor, setFormFloor] = useState("1");
   const [formRoomTypeId, setFormRoomTypeId] = useState(roomTypes[0]?.id || "");
   const [formStatus, setFormStatus] = useState<"AVAILABLE" | "MAINTENANCE" | "OUT_OF_SERVICE">("AVAILABLE");
-  const [formImageUrl, setFormImageUrl] = useState("");
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [progress, setProgress] = useState("");
   const [formCustomPrice, setFormCustomPrice] = useState("");
   const [formSize, setFormSize] = useState("");
   const [formAmenityIds, setFormAmenityIds] = useState<string[]>([]);
@@ -115,31 +117,32 @@ export const PhysicalRoomsManagement: React.FC<PhysicalRoomsManagementProps> = (
   const [successMessage, setSuccessMessage] = useState("");
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
+    const files = Array.from(e.target.files || []);
+    e.target.value = "";
+    if (!files.length || isUploading) return;
+    if (files.length + photos.length > MAX_ROOM_PHOTOS) {
+      setProgress("Choose up to " + (MAX_ROOM_PHOTOS - photos.length) + " more photos.");
+      return;
+    }
     setIsUploading(true);
     setErrorMessage("");
-
+    const failed: string[] = [];
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-
-      const res = await fetch("/api/v1/upload/image", {
-        method: "POST",
-        body: formData,
-      });
-
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || "Failed to upload image");
+      for (const [i, file] of files.entries()) {
+        setProgress("Uploading " + (i + 1) + " of " + files.length);
+        try {
+          if (file.size > 5242880) throw Error("Over 5 MB");
+          const form = new FormData();
+          form.append("file", file);
+          const res = await fetch("/api/v1/upload/image", { method: "POST", body: form });
+          const data = await res.json();
+          if (!res.ok || !data.url) throw Error(data.error || "Upload failed");
+          setPhotos(current => [...current, data.url]);
+        } catch (error) {
+          failed.push(file.name + " (" + (error instanceof Error ? error.message : "Upload failed") + ")");
+        }
       }
-
-      setFormImageUrl(data.url);
-      setSuccessMessage("Room photo uploaded successfully!");
-      setTimeout(() => setSuccessMessage(""), 4000);
-    } catch (err: any) {
-      setErrorMessage("File upload error: " + err.message);
+      setProgress(failed.length ? "Skipped: " + failed.join(", ") : "Uploaded. Save the room to publish your photos.");
     } finally {
       setIsUploading(false);
     }
@@ -175,7 +178,8 @@ export const PhysicalRoomsManagement: React.FC<PhysicalRoomsManagementProps> = (
     setFormCustomPrice("");
     setFormSize("");
     setFormAmenityIds([]);
-    setFormImageUrl("");
+    setPhotos([]);
+    setProgress("");
     setErrorMessage("");
     setIsModalOpen(true);
   };
@@ -189,7 +193,8 @@ export const PhysicalRoomsManagement: React.FC<PhysicalRoomsManagementProps> = (
     setFormCustomPrice(room.customPrice ? String(room.customPrice) : "");
     setFormSize(room.sizeSqM ? String(room.sizeSqM) : "");
     setFormAmenityIds(room.amenityIds || []);
-    setFormImageUrl(room.images?.[0]?.imageUrl || "");
+    setPhotos(room.images.map(img => img.imageUrl));
+    setProgress("");
     setErrorMessage("");
     setIsModalOpen(true);
   };
@@ -198,6 +203,7 @@ export const PhysicalRoomsManagement: React.FC<PhysicalRoomsManagementProps> = (
     e.preventDefault();
     setErrorMessage("");
     setSuccessMessage("");
+    if (isUploading || isSubmitting) return;
     setIsSubmitting(true);
 
     try {
@@ -222,7 +228,7 @@ export const PhysicalRoomsManagement: React.FC<PhysicalRoomsManagementProps> = (
             customPrice: formCustomPrice ? Number(formCustomPrice) : null,
             sizeSqM: formSize ? Number(formSize) : null,
             amenityIds: formAmenityIds,
-            imageUrl: formImageUrl.trim() || undefined,
+            imageUrls: photos,
           }),
         });
 
@@ -246,7 +252,7 @@ export const PhysicalRoomsManagement: React.FC<PhysicalRoomsManagementProps> = (
             customPrice: formCustomPrice ? Number(formCustomPrice) : null,
             sizeSqM: formSize ? Number(formSize) : null,
             amenityIds: formAmenityIds,
-            imageUrl: formImageUrl.trim() || undefined,
+            imageUrls: photos,
           }),
         });
 
@@ -773,7 +779,7 @@ export const PhysicalRoomsManagement: React.FC<PhysicalRoomsManagementProps> = (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neutral-900/60 animate-fadeIn">
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 sm:p-8 shadow-sm border border-neutral-100 relative max-h-[90vh] overflow-y-auto">
             <button
-              onClick={() => setIsModalOpen(false)}
+              disabled={isUploading || isSubmitting} onClick={() => setIsModalOpen(false)}
               className="absolute top-5 right-5 text-neutral-400 hover:text-neutral-600 transition"
             >
               <X className="w-5 h-5" />
@@ -937,70 +943,37 @@ export const PhysicalRoomsManagement: React.FC<PhysicalRoomsManagementProps> = (
                 )}
               </div>
 
-              {/* Room Photo Upload Section */}
-              <div className="bg-neutral-50/80 p-4 rounded-2xl border border-neutral-200 space-y-3">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-neutral-800 flex items-center space-x-1.5">
-                    <BedDouble className="w-3.5 h-3.5 text-brand-600" />
-                    <span>Room Photo / Cover Image</span>
-                  </label>
-                  <span className="text-[10px] text-brand-700 font-bold bg-brand-50 px-2 py-0.5 rounded border border-brand-200">
-                    Live Photo
-                  </span>
+              <fieldset disabled={isUploading || isSubmitting} className="space-y-3">
+                <legend className="text-sm font-bold">Room photos ({photos.length}/{MAX_ROOM_PHOTOS})</legend>
+                <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-brand-300 bg-brand-50 py-4 text-sm font-bold text-brand-700">
+                  <UploadCloud size={18} /> {isUploading ? "Uploading..." : "Add photos"}
+                  <input type="file" multiple accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={handleFileUpload} disabled={photos.length >= MAX_ROOM_PHOTOS} />
+                </label>
+                <p className="text-xs text-neutral-500">Select multiple JPEG, PNG or WebP files. Up to 5 MB each.</p>
+                <p role="status" className="break-words text-xs text-brand-700">{progress}</p>
+                <div className="grid grid-cols-3 gap-2">
+                  {photos.map((url, index) => (
+                    <div key={url} className="relative overflow-hidden rounded-lg border bg-white">
+                      <div className="relative aspect-[4/3]"><Image src={url} alt={"Room photo " + (index + 1)} fill sizes="135px" className="object-cover" /></div>
+                      <button type="button" aria-label={"Remove photo " + (index + 1)} className="absolute right-1 top-1 rounded-full bg-black/70 p-1 text-white" onClick={() => setPhotos(photos.filter(p => p !== url))}><X size={15} /></button>
+                      <button type="button" disabled={!index} onClick={() => setPhotos([url, ...photos.filter(p => p !== url)])} className="w-full py-2 text-[11px] font-bold text-brand-600 disabled:bg-brand-600 disabled:text-white">{index ? "Set cover" : "Cover"}</button>
+                    </div>
+                  ))}
                 </div>
-
-                <div className="flex items-center space-x-3">
-                  {/* Thumbnail Preview */}
-                  <div className="w-20 h-16 rounded-xl border-2 border-neutral-200 overflow-hidden relative shrink-0 bg-white shadow-sm">
-                    {formImageUrl ? (
-                      <Image
-                        src={formImageUrl}
-                        alt="Preview"
-                        fill
-                        className="object-cover"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-neutral-300">
-                        <BedDouble className="w-6 h-6" />
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Upload from PC File Button */}
-                  <div className="flex-1">
-                    <label className="cursor-pointer inline-flex items-center space-x-2 px-3.5 py-2 rounded-xl bg-white border border-neutral-200 hover:border-brand-500 hover:bg-neutral-50 text-neutral-800 text-xs font-bold transition shadow-sm w-full justify-center">
-                      <UploadCloud className="w-4 h-4 text-brand-600" />
-                      <span>
-                        {isUploading ? "Uploading..." : "Upload Photo from PC"}
-                      </span>
-                      <input
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp,image/jpg"
-                        onChange={handleFileUpload}
-                        className="sr-only"
-                        disabled={isUploading}
-                      />
-                    </label>
-                    <p className="text-[10px] text-neutral-400 mt-1">
-                      Pick photo from your computer or phone.
-                    </p>
-                  </div>
-                </div>
-
-              </div>
+              </fieldset>
 
               {/* Submit Buttons */}
               <div className="pt-4 flex items-center justify-end space-x-3">
                 <button
                   type="button"
-                  onClick={() => setIsModalOpen(false)}
+                  disabled={isUploading || isSubmitting} onClick={() => setIsModalOpen(false)}
                   className="px-4 py-2.5 text-xs font-bold text-neutral-600 hover:bg-neutral-100 rounded-xl transition"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  disabled={isSubmitting || roomTypes.length === 0}
+                  disabled={isUploading || isSubmitting || roomTypes.length === 0}
                   className="px-5 py-2.5 text-xs font-bold text-white bg-brand-600 hover:bg-brand-700 disabled:opacity-50 rounded-xl shadow transition"
                 >
                   {isSubmitting

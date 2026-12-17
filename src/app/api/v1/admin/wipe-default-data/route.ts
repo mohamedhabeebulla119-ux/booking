@@ -4,6 +4,9 @@ import { db } from "@/lib/db/client";
 // POST /api/v1/admin/wipe-default-data
 // Completely removes all dummy room types, physical rooms, and associated booking records
 export async function POST() {
+  if (process.env.NODE_ENV !== "development" || process.env.ALLOW_DEMO_RESET !== "true") {
+    return NextResponse.json({ error: "Demo reset disabled" }, { status: 403 });
+  }
   try {
     // 1. Delete dependent financial and booking records
     await db.payment.deleteMany({});
@@ -38,9 +41,4 @@ export async function POST() {
       { status: 500 }
     );
   }
-}
-
-// GET /api/v1/admin/wipe-default-data for direct browser invocation if needed
-export async function GET() {
-  return POST();
 }

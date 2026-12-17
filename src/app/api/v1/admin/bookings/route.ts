@@ -1,3 +1,4 @@
+import { publicUserFields } from "@/lib/auth/public-user";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db/client";
 import { BookingStatus, PaymentStatus, RoleType, RoomStatus } from "@prisma/client";
@@ -7,7 +8,7 @@ import { sendBookingInvoiceEmail, sendBookingStatusEmail } from "@/lib/email/boo
 
 /** Allowed booking status transitions for front-desk staff. */
 const ALLOWED_TRANSITIONS: Record<BookingStatus, BookingStatus[]> = {
-  PENDING: [BookingStatus.CONFIRMED, BookingStatus.CANCELLED],
+  PENDING: [BookingStatus.CONFIRMED, BookingStatus.CHECKED_IN, BookingStatus.CANCELLED],
   CONFIRMED: [BookingStatus.CHECKED_IN, BookingStatus.CANCELLED],
   CHECKED_IN: [BookingStatus.CHECKED_OUT],
   CHECKED_OUT: [],
@@ -40,7 +41,7 @@ export async function GET(req: NextRequest) {
     const bookings = await db.booking.findMany({
       where,
       include: {
-        user: true,
+        user: { select: publicUserFields },
         room: {
           include: {
             roomType: true,
@@ -183,7 +184,7 @@ export async function POST(req: NextRequest) {
 
     // 5. Create Booking Record
     const isPaid = paymentMethod && paymentMethod !== "unpaid";
-    const initialStatus = isPaid ? BookingStatus.CONFIRMED : BookingStatus.PENDING;
+    const initialStatus = BookingStatus.CONFIRMED;
 
     const booking = await db.booking.create({
       data: {
@@ -219,7 +220,7 @@ export async function POST(req: NextRequest) {
           : undefined,
       },
       include: {
-        user: true,
+        user: { select: publicUserFields },
         room: {
           include: {
             roomType: true,
@@ -261,7 +262,11 @@ export async function PATCH(req: NextRequest) {
       );
     }
 
-    const current = await db.booking.findUnique({ where: { id: bookingId }, select: { status: true } });
+    const current = await db.booking.findUnique({ where: { id: bookingId }, select: { status: true,
+      payments: { where: { gateway: "payments.lk" }, select: { status: true } } } });
+    if (current?.payments.some(p => p.status !== "COMPLETED")) {
+      return NextResponse.json({ error: "Only Payments.lk can confirm or release an unpaid online booking." }, { status: 409 });
+    }
     if (!current) {
       return NextResponse.json({ success: false, error: "Booking not found" }, { status: 404 });
     }
@@ -283,7 +288,7 @@ export async function PATCH(req: NextRequest) {
         cancellationReason: status === BookingStatus.CANCELLED ? reason || "Staff Cancelled" : undefined,
       },
       include: {
-        user: true,
+        user: { select: publicUserFields },
         room: {
           include: { roomType: true },
         },
@@ -335,6 +340,7 @@ export async function DELETE(req: NextRequest) {
       );
     }
 
+    if (await db.payment.findFirst({ where: { bookingId: id, gateway: "payments.lk" } })) return NextResponse.json({ error: "Online booking records must be retained." }, { status: 409 });
     await db.payment.deleteMany({ where: { bookingId: id } });
     await db.review.deleteMany({ where: { bookingId: id } });
     await db.booking.delete({ where: { id } });

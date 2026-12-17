@@ -1,5 +1,5 @@
 import React from "react";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { db } from "@/lib/db/client";
 import { getCurrentUserSession } from "@/lib/auth/session";
 import { isWithinCancellationWindow } from "@/features/bookings/server/customer-bookings";
@@ -19,23 +19,22 @@ export const metadata = {
 };
 
 export default async function BookingConfirmationPage({
-  searchParams,
+  searchParams: query,
 }: {
-  searchParams?: { [key: string]: string | string[] | undefined };
+  searchParams?: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
+  const searchParams = await query;
   const bookingNumber = (searchParams?.bookingNumber as string) || undefined;
   const bookingId = (searchParams?.id as string) || undefined;
 
-  // Access rules (no "latest booking" fallback — that leaked other guests' data):
-  //  - by booking UUID (unguessable; what the checkout flow links to), or
-  //  - by booking number when signed in as the booking's owner or as staff.
   const session = await getCurrentUserSession();
+  if (!session) notFound();
   const isStaff = session?.role === "ADMIN" || session?.role === "STAFF";
 
   let dbBooking: any = null;
   if (bookingId) {
     dbBooking = await db.booking.findUnique({
-      where: { id: bookingId },
+      where: { id: bookingId, ...(isStaff ? {} : { userId: session.userId }) },
       include: { user: true, room: { include: { roomType: true } }, payments: { orderBy: { createdAt: "desc" } } },
     });
   } else if (bookingNumber && session) {
@@ -45,10 +44,11 @@ export default async function BookingConfirmationPage({
     });
   }
   if (!dbBooking) notFound();
+  if (dbBooking.payments.some((p: { gateway: string; status: string }) => p.gateway === "payments.lk" && p.status !== "COMPLETED")) redirect("/booking/payment/result?booking=" + dbBooking.id);
 
   const canCancel =
     (dbBooking.status === "PENDING" || dbBooking.status === "CONFIRMED") &&
-    isWithinCancellationWindow(dbBooking.checkInDate);
+    isWithinCancellationWindow(dbBooking.createdAt);
 
   const rawSettings = getHotelSettings();
   const hotelSettings: VoucherHotelSettings = {
@@ -103,7 +103,7 @@ export default async function BookingConfirmationPage({
         },
       },
       payments: (dbBooking.payments || []).map((p: any) => ({
-        transactionId: p.transactionId,
+        transactionId: p.gateway === "payments.lk" ? p.gatewayPayload?.paymentId : p.transactionId,
         gateway: p.gateway,
         amount: Number(p.amount),
         status: p.status,

@@ -5,11 +5,10 @@ export const siteConfig = {
   location: {
     country: "Sri Lanka",
     city: "Trincomalee",
-    // TODO: replace with the hotel's real street address (also editable in Admin → Settings)
-    address: "Trincomalee, Eastern Province, Sri Lanka",
+    address: "Irrakkandy Bridge, B424, Trincomalee, Sri Lanka",
     coordinates: {
-      latitude: 8.5874,
-      longitude: 81.2152,
+      latitude: 8.7265768,
+      longitude: 81.1708535,
     },
   },
   contact: {

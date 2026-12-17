@@ -32,27 +32,29 @@ function BookingPaymentContent() {
   const roomName = searchParams.get("roomName") || "";
   const checkIn = searchParams.get("checkIn") || isoDateFromToday(1);
   const checkOut = searchParams.get("checkOut") || isoDateFromToday(3);
-  const nights = Number(searchParams.get("nights")) || 3;
+
   const adults = Number(searchParams.get("adults")) || 2;
   const children = Number(searchParams.get("children")) || 0;
-  const pricePerNight = Number(searchParams.get("pricePerNight")) || 280;
-  const rawTotal = Number(searchParams.get("total")) || pricePerNight * nights;
+  const [quote, setQuote] = useState<{ totalAmount: number; currency: string; mode: string; nights: number; ratePerNight: number; subTotal: number }>();
+  const nights = quote?.nights ?? 0;
+  const pricePerNight = quote?.ratePerNight ?? 0;
+  const money = (amount: number) => quote ? quote.currency + " " + amount.toFixed(2) : "...";
+  const draft = searchParams.get("draft");
+  const [guest, setGuest] = useState<Record<string, string>>({});
+  React.useEffect(() => {
+    const key = "hotel-checkout:" + draft;
+    try {
+      const entry = JSON.parse(sessionStorage.getItem(key) || "null");
+      if (entry?.expires > Date.now() && entry.email) {
+        setGuest(entry);
+        return;
+      }
+      sessionStorage.removeItem(key);
+    } catch { /* Storage unavailable; return to checkout. */ }
+    router.replace("/booking/checkout?" + searchParams.toString());
+  }, [draft, router, searchParams]);
+  const { firstName, lastName, email, phone, country, arrivalTime, specialRequests } = guest;
 
-  // Guest Info from Step 1
-  const firstName = searchParams.get("firstName") || "Alexander";
-  const lastName = searchParams.get("lastName") || "Wright";
-  const email = searchParams.get("email") || "alexander@example.com";
-  const phone = searchParams.get("phone") || "+1 (555) 234-5678";
-  const country = searchParams.get("country") || "United States";
-  const arrivalTime = searchParams.get("arrivalTime") || "";
-  const specialRequests = searchParams.get("specialRequests") || "";
-
-  // Payment states
-  const [paymentMethod, setPaymentMethod] = useState<"property" | "card" | "payhere">("property");
-  const [cardNumber, setCardNumber] = useState("");
-  const [cardName, setCardName] = useState(`${firstName} ${lastName}`);
-  const [cardExpiry, setCardExpiry] = useState("");
-  const [cardCvc, setCardCvc] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
@@ -63,43 +65,25 @@ function BookingPaymentContent() {
     return img && /^\/(uploads|images)\/[\w./-]+$/.test(img) ? img : "/images/room-placeholder.svg";
   })();
 
-  // Format Card Number (XXXX XXXX XXXX XXXX)
-  const handleCardNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value.replace(/\D/g, "").substring(0, 16);
-    const formatted = val.match(/.{1,4}/g)?.join(" ") || val;
-    setCardNumber(formatted);
-  };
-
-  // Format Expiry (MM/YY)
-  const handleExpiryChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value.replace(/\D/g, "").substring(0, 4);
-    if (val.length >= 2) {
-      setCardExpiry(`${val.substring(0, 2)}/${val.substring(2)}`);
-    } else {
-      setCardExpiry(val);
-    }
-  };
+  React.useEffect(() => {
+    let active = true;
+    setQuote(undefined);
+    fetch("/api/v1/payments/quote?" + new URLSearchParams({ room, checkIn, checkOut }))
+      .then(async r => {
+        const q = await r.json();
+        if (!r.ok) throw Error(q.error || "Sign in and review your stay.");
+        if (active) setQuote(q);
+      }).catch(e => { if (active) setErrorMessage(e.message); });
+    return () => { active = false; };
+  }, [room, checkIn, checkOut]);
 
   // Handle Form Submission & Real Database Booking
   const handleCompleteBooking = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage("");
 
-    if (paymentMethod === "card") {
-      if (cardNumber.replace(/\s/g, "").length < 15) {
-        setErrorMessage("Please enter a valid 16-digit credit card number.");
-        return;
-      }
-      if (!cardExpiry || cardExpiry.length < 5) {
-        setErrorMessage("Please enter card expiry (MM/YY).");
-        return;
-      }
-      if (!cardCvc || cardCvc.length < 3) {
-        setErrorMessage("Please enter a 3 or 4-digit security code (CVC).");
-        return;
-      }
-    }
-
+    if (!email || Number(guest.expires) <= Date.now()) return setErrorMessage("Please return to checkout to confirm your details.");
+    if (isLoading || !quote || quote.mode === "disabled") return;
     setIsLoading(true);
 
     try {
@@ -122,15 +106,8 @@ function BookingPaymentContent() {
           pricePerNight,
           arrivalTime,
           specialRequests,
-          paymentMethod,
-          cardDetails:
-            paymentMethod === "card"
-              ? {
-                  number: cardNumber.replace(/\s/g, ""),
-                  name: cardName,
-                  expiry: cardExpiry,
-                }
-              : undefined,
+          paymentMethod: "payments.lk", draft,
+          expectedCents: Math.round(quote.totalAmount * 100), expectedCurrency: quote.currency,
         }),
       });
 
@@ -140,8 +117,7 @@ function BookingPaymentContent() {
         throw new Error(data.error || "Failed to confirm reservation.");
       }
 
-      // Forward to confirmation voucher page (the booking UUID acts as the access key)
-      router.push(`/booking/confirmation?id=${encodeURIComponent(data.data.id)}`);
+      window.location.assign(data.data.url || "/booking/payment/result?booking=" + encodeURIComponent(data.data.id));
     } catch (err: any) {
       console.error("Booking submission error:", err);
       setErrorMessage(err.message || "An unexpected error occurred. Please try again.");
@@ -166,7 +142,7 @@ function BookingPaymentContent() {
               Guest Details
             </Link>
             <span>/</span>
-            <span className="text-brand-600 font-bold">Payment & Guarantee</span>
+            <span className="text-brand-600 font-bold">Secure payment</span>
           </div>
 
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -175,7 +151,7 @@ function BookingPaymentContent() {
                 Step 2 of 3
               </span>
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-neutral-900">
-                Payment & Reservation Guarantee
+                Review & Pay
               </h1>
             </div>
 
@@ -223,53 +199,22 @@ function BookingPaymentContent() {
                 </div>
               )}
 
-              {/* Payment Method Selection Card */}
-              <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200/90 shadow-sm space-y-5">
-                <div className="flex items-center justify-between border-b border-neutral-100 pb-4">
-                  <h2 className="text-lg sm:text-xl font-bold text-neutral-900 flex items-center space-x-2">
-                    <CreditCard className="w-5 h-5 text-brand-600" />
-                    <span>Select Payment Preference</span>
-                  </h2>
-                  <span className="text-[11px] text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full font-bold border border-emerald-200 flex items-center space-x-1">
-                    <ShieldCheck className="w-3 h-3" />
-                    <span>256-Bit SSL Encrypted</span>
-                  </span>
+              <section className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
+                <div className="flex items-center gap-3 border-b border-neutral-100 pb-5">
+                  <CreditCard className="text-brand-600" />
+                  <h2 className="text-xl font-bold">Pay online with Payments.lk</h2>
                 </div>
-
-                <div className="space-y-3.5">
-                  {/* OPTION 1: Pay at the Property (Front Desk) */}
-                  <label
-                    className={`block p-4 sm:p-5 rounded-2xl border transition-all cursor-pointer ${
-                      paymentMethod === "property"
-                        ? "border-brand-600 bg-brand-600/5 ring-2 ring-brand-600/20 shadow-sm"
-                        : "border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50/50"
-                    }`}
-                  >
-                    <div className="flex items-start space-x-3.5">
-                      <input
-                        type="radio"
-                        name="paymentMethod"
-                        value="property"
-                        checked={paymentMethod === "property"}
-                        onChange={() => setPaymentMethod("property")}
-                        className="mt-1 accent-brand-600 w-4 h-4 cursor-pointer"
-                      />
-                      <div className="space-y-1 flex-1">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="font-bold text-neutral-900 text-sm">
-                            Pay at the hotel
-                          </span>
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">No online payment</span>
-                        </div>
-                        <p className="text-xs text-neutral-600 leading-relaxed font-light">
-                          Nothing is charged online. Your booking request goes to the hotel and you get an email when it is confirmed. Pay at the hotel reception when you check in.
-                        </p>
-                      </div>
-                    </div>
-                  </label>
-
+                <div className="mt-5 rounded-xl border border-brand-200 bg-brand-50/50 p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 font-bold">
+                    <span>Full payment today</span>
+                    <span className="text-brand-600">{money(quote?.totalAmount ?? 0)}</span>
+                  </div>
+                  <p className="mt-2 text-sm leading-6 text-neutral-600">Continue to Payments.lk to pay securely. Your reservation is confirmed only after we verify payment. We will email your voucher to {email}.</p>
+                  <div className="mt-4 flex items-center gap-2 text-xs font-semibold"><ShieldCheck className="h-4 w-4 text-emerald-700" /> Card details stay with the payment provider</div>
                 </div>
-              </div>
+                {quote?.mode === "disabled" && <p role="status" className="mt-4 text-sm text-amber-800">Online payments are temporarily unavailable. No booking has been made.</p>}
+                {quote?.mode === "test" && <p className="mt-4 text-sm text-amber-800">Sandbox checkout. Use test cards only.</p>}
+              </section>
 
               {/* Guest Profile Review Card */}
               <div className="bg-white rounded-2xl p-6 border border-neutral-200/90 shadow-sm space-y-3 text-xs">
@@ -329,7 +274,7 @@ function BookingPaymentContent() {
                   <div className="absolute inset-0 bg-black/35" />
                   <div className="absolute bottom-3 left-4 text-white">
                     <span className="text-[10px] uppercase font-bold tracking-wider text-brand-600 block">
-                      Confirmed Suite
+                      Selected room
                     </span>
                     <h3 className="text-lg font-bold">
                       {roomName}
@@ -377,29 +322,27 @@ function BookingPaymentContent() {
                   <div className="space-y-2.5 text-xs text-neutral-600">
                     <div className="flex justify-between">
                       <span>
-                        Suite Rate (${pricePerNight} × {nights} nights)
+                        Suite Rate ({money(pricePerNight)} × {nights} nights)
                       </span>
                       <span className="font-semibold text-neutral-900">
-                        ${pricePerNight * nights}
+                        {money(pricePerNight * nights)}
                       </span>
                     </div>
 
                     <div className="flex justify-between text-neutral-600">
                       <span>Taxes & Service Surcharges</span>
-                      <span className="text-neutral-700 font-semibold">{hotel ? (hotel.taxPricingMode === "INCLUDED" ? "Included" : "Added at confirmation") : ""}</span>
+                      <span className="text-neutral-700 font-semibold">{quote && quote.totalAmount > quote.subTotal ? money(quote.totalAmount - quote.subTotal) : "Included"}</span>
                     </div>
 
                     <div className="border-t border-neutral-200 pt-3 flex justify-between items-baseline font-bold text-neutral-900 text-sm">
                       <div>
                         <span>Total Payable</span>
                         <span className="text-[10px] text-neutral-400 font-normal block">
-                          {paymentMethod === "property"
-                            ? "Pay at Hotel Reception"
-                            : "Charged to card today"}
+                          Full payment online
                         </span>
                       </div>
                       <span className="text-2xl text-brand-600 font-bold">
-                        ${rawTotal}
+                        {money(quote?.totalAmount ?? 0)}
                       </span>
                     </div>
                   </div>
@@ -407,19 +350,19 @@ function BookingPaymentContent() {
                   {/* Submit CTA Button */}
                   <button
                     type="submit"
-                    onClick={handleCompleteBooking}
-                    disabled={isLoading}
+
+                    disabled={isLoading || !email || !quote || quote.mode === "disabled"}
                     className="w-full py-4 bg-brand-600 hover:bg-brand-700 active:scale-95 disabled:opacity-60 text-white font-bold rounded-2xl text-xs uppercase tracking-wider shadow-sm transition-all flex items-center justify-center space-x-2 group cursor-pointer"
                   >
                     {isLoading ? (
                       <div className="flex items-center space-x-2">
                         <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                        <span>Confirming Reservation...</span>
+                        <span>Opening secure checkout...</span>
                       </div>
                     ) : (
                       <>
                         <Lock className="w-3.5 h-3.5" />
-                        <span>Complete Reservation & Issue Voucher</span>
+                        <span>{quote?.mode === "disabled" ? "Online payment unavailable" : "Continue to Payments.lk"}</span>
                         <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                       </>
                     )}

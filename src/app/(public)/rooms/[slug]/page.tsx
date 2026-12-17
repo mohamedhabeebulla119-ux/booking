@@ -1,6 +1,7 @@
 import React, { Suspense } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { RoomGallery } from "@/features/rooms/components/room-gallery";
 import { notFound } from "next/navigation";
 import { HotelBosBookingWidget } from "@/features/rooms/components/hotelbos-booking-widget";
 import { getPublicRoomTypes, type PublicRoomType } from "@/features/rooms/server/public-rooms";
@@ -69,13 +70,15 @@ export const dynamic = "force-dynamic";
 
 export default async function RoomDetailPage({
   params,
-  searchParams,
+  searchParams: query,
 }: {
-  params: { slug: string };
-  searchParams?: { [key: string]: string | string[] | undefined };
+  params: Promise<{ slug: string }>;
+  searchParams?: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
+  const searchParams = await query;
   const otherRooms = await getPublicRoomTypes();
-  const room = otherRooms.find((r) => r.slug === params.slug);
+  const { slug } = await params;
+  const room = otherRooms.find((r) => r.slug === slug);
   if (!room) notFound();
   const suite = toSuiteDetail(room);
   const settings = getHotelSettings();
@@ -117,43 +120,12 @@ export default async function RoomDetailPage({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
           {/* LEFT COLUMN: Gallery & Suite Information (7 Cols) */}
           <div className="lg:col-span-7 space-y-8">
-            {/* Visual Showcase Gallery */}
-            <div className="space-y-3">
-              <div className="relative w-full h-[360px] sm:h-[460px] rounded-2xl overflow-hidden shadow-sm border border-neutral-200/80 bg-neutral-100 group">
-                <Image
-                  src={suite.mainImage}
-                  alt={suite.name}
-                  fill
-                  priority
-                  sizes="(max-width: 1024px) 100vw, 60vw"
-                  className="object-cover group-hover:scale-105 transition-transform duration-700"
-                />
-                {suite.rating !== null && (
-                  <div className="absolute top-4 left-4 bg-black/60 text-white text-xs font-bold px-3.5 py-1.5 rounded-full flex items-center gap-1.5 shadow">
-                    <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
-                    <span>
-                      {suite.rating} ({suite.reviewCount} guest {suite.reviewCount === 1 ? "review" : "reviews"})
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              {/* Thumbnails Row (only when there are several real photos) */}
-              {suite.galleryImages.length > 1 && (
-                <div className="grid grid-cols-4 gap-3">
-                  {suite.galleryImages.map((img, idx) => (
-                    <div
-                      key={idx}
-                      className="relative h-20 sm:h-24 rounded-2xl overflow-hidden border-2 border-neutral-200/80 hover:border-brand-600 transition cursor-pointer shadow-sm"
-                    >
-                      <Image
-                        src={img}
-                        alt={`${suite.name} view ${idx + 1}`}
-                        fill
-                        className="object-cover hover:scale-110 transition-transform duration-300"
-                      />
-                    </div>
-                  ))}
+            <div className="relative overflow-hidden rounded-xl">
+              <RoomGallery photos={suite.galleryImages} cover={suite.mainImage} name={suite.name} />
+              {suite.rating !== null && (
+                <div className="pointer-events-none absolute top-3 left-3 flex items-center gap-1 rounded-full bg-black/65 px-3 py-1.5 text-xs font-bold text-white">
+                  <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                  {suite.rating} ({suite.reviewCount} guest {suite.reviewCount === 1 ? "review" : "reviews"})
                 </div>
               )}
             </div>

@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { MapPin, Calendar as CalendarIcon, User, ChevronDown } from "lucide-react";
+import { MapPin, Calendar as CalendarIcon, User } from "lucide-react";
 import { siteConfig } from "@/config/site.config";
 
 export const TiffanyHero: React.FC = () => {
@@ -21,8 +21,8 @@ export const TiffanyHero: React.FC = () => {
 
   const [checkIn, setCheckIn] = useState(formatDate(defaultCheckIn));
   const [checkOut, setCheckOut] = useState(formatDate(defaultCheckOut));
-  const [rooms, setRooms] = useState("1");
-  const [adults, setAdults] = useState("1");
+  const [rooms, setRooms] = useState("");
+  const [adults, setAdults] = useState("");
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,7 +36,7 @@ export const TiffanyHero: React.FC = () => {
   };
 
   return (
-    <section className="relative min-h-screen w-full flex flex-col justify-between overflow-hidden bg-neutral-900">
+    <section className="relative min-h-[100dvh] w-full flex flex-col justify-between overflow-hidden bg-neutral-900">
       {/* 1. Grand Neoclassical Luxury Background Image */}
       <div className="absolute inset-0 z-0">
         <Image
@@ -52,9 +52,9 @@ export const TiffanyHero: React.FC = () => {
       </div>
 
       {/* 2. Middle Content Area (Left Aligned Editorial Hero) */}
-      <div className="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-44 sm:pt-48 md:pt-56 pb-20 flex-1 flex flex-col justify-center">
-        <div className="max-w-2xl space-y-6">
-          <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight text-white leading-[1.1]">
+      <div className="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-[clamp(5.25rem,15dvh,12rem)] pb-[clamp(0.75rem,4dvh,4rem)] flex-1 flex flex-col justify-center">
+        <div className="max-w-2xl space-y-[clamp(0.5rem,2.5dvh,1.5rem)]">
+          <h1 className="text-[clamp(1.65rem,min(8vw,5dvh),3rem)] lg:text-[clamp(2.5rem,9dvh,4.5rem)] font-bold tracking-tight text-white leading-[1.1]">
             Stay by the sea
             <br />
             in {siteConfig.location.city}
@@ -76,13 +76,13 @@ export const TiffanyHero: React.FC = () => {
       </div>
 
       {/* 3. Floating Modern Booking / Search Bar (Anchored at Hero Base) */}
-      <div className="relative z-20 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pb-12 sm:pb-16">
+      <div className="relative z-20 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pb-[clamp(0.75rem,3dvh,3rem)]">
         <form
           onSubmit={handleSearch}
-          className="bg-white rounded-xl p-4 sm:p-5 border border-neutral-200 flex flex-col lg:flex-row items-stretch lg:items-center gap-3 text-neutral-800"
+          className="bg-white rounded-xl p-4 sm:p-5 border border-neutral-200 grid grid-cols-2 lg:flex lg:flex-row items-stretch lg:items-center gap-3 text-neutral-800"
         >
           {/* Hotel Location (single property) */}
-          <div className="flex-1 min-w-[200px] border-b lg:border-b-0 lg:border-r border-neutral-200 pb-3 lg:pb-0 lg:pr-4">
+          <div className="col-span-2 flex-1 min-w-0 border-b lg:border-b-0 lg:border-r border-neutral-200 pb-3 lg:pb-0 lg:pr-4">
             <label className="block text-[11px] font-bold text-neutral-500 uppercase tracking-wider mb-1">
               Hotel
             </label>
@@ -95,7 +95,7 @@ export const TiffanyHero: React.FC = () => {
           </div>
 
           {/* Check-in Date Picker */}
-          <div className="w-full lg:w-44 border-b lg:border-b-0 lg:border-r border-neutral-200 pb-3 lg:pb-0 lg:px-3">
+          <div className="min-w-0 w-full lg:w-44 border-b lg:border-b-0 lg:border-r border-neutral-200 pb-3 lg:pb-0 lg:px-3">
             <label className="block text-[11px] font-bold text-neutral-500 uppercase tracking-wider mb-1">
               Check-in
             </label>
@@ -106,13 +106,13 @@ export const TiffanyHero: React.FC = () => {
                 value={checkIn}
                 min={formatDate(today)}
                 onChange={(e) => setCheckIn(e.target.value)}
-                className="w-full text-xs sm:text-sm font-semibold text-neutral-900 focus:outline-none bg-transparent cursor-pointer"
+                className="min-w-0 w-full text-xs sm:text-sm font-semibold text-neutral-900 focus:outline-none bg-transparent cursor-pointer"
               />
             </div>
           </div>
 
           {/* Check-out Date Picker */}
-          <div className="w-full lg:w-44 border-b lg:border-b-0 lg:border-r border-neutral-200 pb-3 lg:pb-0 lg:px-3">
+          <div className="min-w-0 w-full lg:w-44 border-b lg:border-b-0 lg:border-r border-neutral-200 pb-3 lg:pb-0 lg:px-3">
             <label className="block text-[11px] font-bold text-neutral-500 uppercase tracking-wider mb-1">
               Check-out
             </label>
@@ -123,58 +123,58 @@ export const TiffanyHero: React.FC = () => {
                 value={checkOut}
                 min={checkIn || formatDate(today)}
                 onChange={(e) => setCheckOut(e.target.value)}
-                className="w-full text-xs sm:text-sm font-semibold text-neutral-900 focus:outline-none bg-transparent cursor-pointer"
+                className="min-w-0 w-full text-xs sm:text-sm font-semibold text-neutral-900 focus:outline-none bg-transparent cursor-pointer"
               />
             </div>
           </div>
 
-          {/* Rooms Selector */}
-          <div className="w-full lg:w-28 border-b lg:border-b-0 lg:border-r border-neutral-200 pb-3 lg:pb-0 lg:px-3">
-            <label className="block text-[11px] font-bold text-neutral-500 uppercase tracking-wider mb-1">
+          {/* Rooms count */}
+          <div className="w-full lg:w-32 lg:shrink-0 border-b lg:border-b-0 lg:border-r border-neutral-200 pb-3 lg:pb-0 lg:px-3">
+            <label htmlFor="search-rooms" className="block text-[11px] font-bold text-neutral-500 uppercase tracking-wider mb-1">
               Rooms
             </label>
-            <div className="relative">
-              <select
-                value={rooms}
-                onChange={(e) => setRooms(e.target.value)}
-                className="w-full text-xs sm:text-sm font-semibold text-neutral-900 focus:outline-none bg-transparent appearance-none cursor-pointer pr-5"
-              >
-                {[1, 2, 3, 4, 5].map((num) => (
-                  <option key={num} value={num}>
-                    {num}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="w-3.5 h-3.5 text-neutral-400 absolute right-0 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
+            <input
+              id="search-rooms"
+              name="rooms"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={5}
+              step={1}
+              required
+              placeholder="Enter count"
+              value={rooms}
+              onChange={(e) => setRooms(e.target.value)}
+              className="w-full [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none rounded border border-transparent bg-transparent px-1 text-xs font-semibold text-neutral-900 placeholder:text-neutral-500 focus:border-brand-600 focus:outline-none sm:text-sm"
+            />
           </div>
 
-          {/* Adults Selector */}
+          {/* Adults count */}
           <div className="w-full lg:w-32 pb-3 lg:pb-0 lg:px-3">
-            <label className="block text-[11px] font-bold text-neutral-500 uppercase tracking-wider mb-1 flex items-center gap-1">
+            <label htmlFor="search-adults" className="block text-[11px] font-bold text-neutral-500 uppercase tracking-wider mb-1 flex items-center gap-1">
               <User className="w-3 h-3 text-neutral-400" />
               <span>Adults</span>
             </label>
-            <div className="relative">
-              <select
-                value={adults}
-                onChange={(e) => setAdults(e.target.value)}
-                className="w-full text-xs sm:text-sm font-semibold text-neutral-900 focus:outline-none bg-transparent appearance-none cursor-pointer pr-5"
-              >
-                {[1, 2, 3, 4, 6, 8].map((num) => (
-                  <option key={num} value={num}>
-                    {num}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="w-3.5 h-3.5 text-neutral-400 absolute right-0 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
+            <input
+              id="search-adults"
+              name="adults"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={8}
+              step={1}
+              required
+              placeholder="Enter count"
+              value={adults}
+              onChange={(e) => setAdults(e.target.value)}
+              className="w-full rounded border border-transparent bg-transparent px-1 text-xs font-semibold text-neutral-900 placeholder:text-neutral-500 focus:border-brand-600 focus:outline-none sm:text-sm"
+            />
           </div>
 
           {/* Teal Search Submit Button */}
           <button
             type="submit"
-            className="w-full lg:w-auto px-8 py-3.5 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-95 text-white font-bold text-sm tracking-wide shadow-sm transition-all shrink-0 flex items-center justify-center space-x-2"
+            className="col-span-2 w-full lg:w-auto px-8 py-3.5 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-95 text-white font-bold text-sm tracking-wide shadow-sm transition-all shrink-0 flex items-center justify-center space-x-2"
           >
             <span>Search</span>
           </button>
@@ -182,7 +182,7 @@ export const TiffanyHero: React.FC = () => {
       </div>
 
       {/* 4. Minimal Refined Bottom Status Bar (No Endless Scroll) */}
-      <div className="relative z-10 border-t border-white/10 bg-black/40 py-3 text-center text-xs text-white/60">
+      <div className="relative z-10 border-t border-white/10 bg-black/40 py-1.5 lg:py-2 text-center text-xs text-white/60">
         <p className="tracking-wider">
           {siteConfig.name} {siteConfig.location.city} • {siteConfig.domain}
         </p>

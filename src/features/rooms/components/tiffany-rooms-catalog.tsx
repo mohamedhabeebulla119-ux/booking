@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import Image from "next/image";
+import { RoomGallery } from "./room-gallery";
 import Link from "next/link";
 import { ArrowRight, Calendar as CalendarIcon, Search, SlidersHorizontal, Users } from "lucide-react";
 import { isoDateFromToday } from "@/utils/date";
@@ -19,6 +19,7 @@ export interface RoomItem {
   sizeSqM: number | null;
   bedType: string | null;
   image: string;
+  galleryImages: string[];
   remainingCount: number;
   amenities: string[];
 }
@@ -266,7 +267,7 @@ export const TiffanyRoomsCatalog: React.FC<TiffanyRoomsCatalogProps> = ({
                         className="bg-white rounded-2xl border border-neutral-200 overflow-hidden shadow-sm hover:shadow-md transition-shadow grid grid-cols-1 md:grid-cols-12"
                       >
                         <div className="md:col-span-5 relative h-64 md:h-full min-h-[240px] bg-neutral-100">
-                          <Image src={room.image} alt={room.name} fill sizes="(max-width: 768px) 100vw, 40vw" className="object-cover" />
+                          <RoomGallery compact photos={room.galleryImages} cover={room.image} name={room.name} />
                         </div>
 
                         <div className="md:col-span-7 p-6 sm:p-7 flex flex-col justify-between gap-5">

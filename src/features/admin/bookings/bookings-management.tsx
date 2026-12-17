@@ -495,7 +495,7 @@ export const BookingsManagement: React.FC<BookingsManagementProps> = ({
                           ${Number(b.totalAmount).toLocaleString()}
                         </p>
                         <span className="text-[10px] text-emerald-600 font-bold">
-                          {b.payments?.length > 0 ? "✓ Paid" : "Pay at Desk"}
+                          {b.payments?.some((payment) => payment.status === "COMPLETED") ? "✓ Paid" : "Pay at Desk"}
                         </span>
                       </td>
 
@@ -513,18 +513,6 @@ export const BookingsManagement: React.FC<BookingsManagementProps> = ({
                       {/* Actions */}
                       <td className="px-5 py-4 text-right">
                         <div className="flex items-center justify-end space-x-1.5">
-                          {b.status === "PENDING" && (
-                            <button
-                              type="button"
-                              onClick={() => handleStatusChange(b.id, "CONFIRMED")}
-                              className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-bold border border-emerald-200 transition inline-flex items-center space-x-1"
-                              title="Confirm Reservation"
-                            >
-                              <CheckCircle2 className="w-3 h-3" />
-                              <span>Confirm</span>
-                            </button>
-                          )}
-
                           {(b.status === "PENDING" || b.status === "CONFIRMED") && (
                             <button
                               type="button"
@@ -541,7 +529,7 @@ export const BookingsManagement: React.FC<BookingsManagementProps> = ({
                             </button>
                           )}
 
-                          {b.status === "CONFIRMED" && (
+                          {(b.status === "PENDING" || b.status === "CONFIRMED") && (
                             <button
                               type="button"
                               onClick={() => handleStatusChange(b.id, "CHECKED_IN")}

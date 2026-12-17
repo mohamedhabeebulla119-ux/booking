@@ -1,3 +1,4 @@
+import { publicUserFields } from "@/lib/auth/public-user";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db/client";
 import { PaymentStatus } from "@prisma/client";
@@ -32,7 +33,7 @@ export async function GET(req: NextRequest) {
       include: {
         booking: {
           include: {
-            user: true,
+            user: { select: publicUserFields },
             room: {
               include: {
                 roomType: true,
@@ -82,6 +83,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (String(gateway).toLowerCase() === "payments.lk" ||
+        await db.payment.findFirst({ where: { bookingId, gateway: "payments.lk" } })) {
+      return NextResponse.json({ error: "Online payments are managed by Payments.lk." }, { status: 409 });
+    }
     const uniqueTxn = `TXN-${gateway.toUpperCase()}-${Date.now().toString().slice(-6)}`;
 
     const payment = await db.payment.create({
@@ -99,7 +104,7 @@ export async function POST(req: NextRequest) {
       include: {
         booking: {
           include: {
-            user: true,
+            user: { select: publicUserFields },
             room: {
               include: {
                 roomType: true,
@@ -140,6 +145,9 @@ export async function PATCH(req: NextRequest) {
       );
     }
 
+    if (await db.payment.findFirst({ where: { id: paymentId, gateway: "payments.lk" } })) {
+      return NextResponse.json({ error: "Use the Payments.lk dashboard for refunds. The status will sync automatically." }, { status: 409 });
+    }
     const updated = await db.payment.update({
       where: { id: paymentId },
       data: {
@@ -148,7 +156,7 @@ export async function PATCH(req: NextRequest) {
       include: {
         booking: {
           include: {
-            user: true,
+            user: { select: publicUserFields },
             room: {
               include: {
                 roomType: true,

@@ -444,34 +444,9 @@ export const HotelSettingsManagement: React.FC<HotelSettingsManagementProps> = (
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-neutral-700 mb-1">
-                  Free Cancellation Window (Hours)
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  step="12"
-                  value={settings.cancellationHours}
-                  onChange={(e) =>
-                    handleChange("cancellationHours", parseInt(e.target.value) || 0)
-                  }
-                  className="w-full px-3.5 py-2 text-xs font-mono bg-neutral-50 border border-neutral-200 rounded-xl focus:bg-white focus:outline-none focus:border-brand-500"
-                />
-              </div>
             </div>
 
-            <div>
-              <label className="block text-xs font-bold text-neutral-700 mb-1">
-                Guest-Facing Cancellation Policy Notice
-              </label>
-              <textarea
-                rows={2}
-                value={settings.cancellationPolicy}
-                onChange={(e) => handleChange("cancellationPolicy", e.target.value)}
-                className="w-full px-3.5 py-2 text-xs bg-neutral-50 border border-neutral-200 rounded-xl focus:bg-white focus:outline-none focus:border-brand-500"
-              />
-            </div>
+            <p className="text-xs text-neutral-600">{settings.cancellationPolicy}</p>
 
             <div>
               <label className="block text-xs font-bold text-neutral-700 mb-1">
@@ -657,6 +632,17 @@ export const HotelSettingsManagement: React.FC<HotelSettingsManagementProps> = (
                     className="w-full pl-8 pr-3 py-1.5 text-xs bg-neutral-50 border border-neutral-200 rounded-lg focus:bg-white focus:outline-none focus:border-brand-500"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-neutral-600 mb-1">
+                  Hotel entrance pin (Google Maps)
+                </label>
+                <input aria-label="Hotel entrance pin" value={settings.mapPin || ""}
+                  onChange={(e) => handleChange("mapPin", e.target.value)}
+                  placeholder="Latitude, longitude"
+                  className="w-full px-3 py-1.5 text-xs font-mono bg-neutral-50 border border-neutral-200 rounded-lg" />
+                <p className="mt-1 text-xs text-neutral-500">Copy coordinates from the hotel entrance pin in Google Maps to enable Tracking.</p>
               </div>
 
               <div>

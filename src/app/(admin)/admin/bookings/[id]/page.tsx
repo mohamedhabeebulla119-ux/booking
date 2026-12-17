@@ -3,14 +3,14 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
-export default function AdminBookingDetailPage({ params }: { params: { id: string } }) {
+export default async function AdminBookingDetailPage({ params }: { params: Promise<{ id: string }> }) {
   return (
     <div className="max-w-4xl space-y-6">
       <Link href="/admin/bookings" className="text-xs text-brand-600 hover:underline">
         ← Back to All Bookings
       </Link>
       <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold text-neutral-900">Manage Booking {params.id}</h1>
+        <h1 className="text-2xl font-bold text-neutral-900">Manage Booking {(await params).id}</h1>
         <Badge variant="success">Confirmed</Badge>
       </div>
 

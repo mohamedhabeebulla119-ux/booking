@@ -24,7 +24,8 @@ function RegisterForm() {
   const { registerUser } = useAuth();
 
 
-  const redirectUrl = searchParams.get("redirect") || "/dashboard";
+  const requested = searchParams.get("redirect") || "";
+  const redirectUrl = /^\/(?!\/)/.test(requested) && !/[\\\s]/.test(requested) ? requested : "/dashboard";
   const isBookingFlow = redirectUrl.includes("/booking");
 
   const [firstName, setFirstName] = useState("");
@@ -61,11 +62,7 @@ function RegisterForm() {
       });
 
       if (res.success) {
-        setSuccessMessage("Account created successfully! Redirecting...");
-        setTimeout(() => {
-          router.push(redirectUrl);
-          router.refresh();
-        }, 600);
+        setSuccessMessage("Check your email to confirm your account, then sign in with your password.");
       } else {
         setErrorMessage(res.error || "Failed to create account");
       }

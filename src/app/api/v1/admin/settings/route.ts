@@ -1,3 +1,4 @@
+import { hotelPin } from "@/lib/hotel-pin";
 import { NextRequest, NextResponse } from "next/server";
 import { getHotelSettings, saveHotelSettings } from "@/config/hotel-settings";
 
@@ -23,6 +24,11 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
 
+    if (body.mapPin !== undefined && body.mapPin !== "") {
+      const pin = hotelPin(body.mapPin);
+      if (!pin) return NextResponse.json({ success: false, error: "Enter the hotel latitude and longitude separated by a comma." }, { status: 400 });
+      body.mapPin = pin;
+    }
     if (Array.isArray(body.facilities)) {
       body.facilities = body.facilities.map((x: unknown) => String(x).trim()).filter(Boolean).slice(0, 30);
     }

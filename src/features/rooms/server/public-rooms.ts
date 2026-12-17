@@ -51,7 +51,7 @@ function firstSentence(text: string): string {
 export function parseStayDate(value?: string | null): Date | null {
   if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
   const d = new Date(`${value}T00:00:00.000Z`);
-  return Number.isNaN(d.getTime()) ? null : d;
+  return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== value ? null : d;
 }
 
 /**
@@ -147,7 +147,7 @@ export async function getPublicRoomTypes(checkIn?: string, checkOut?: string): P
       // Only photos the admin uploaded — never stock filler
       const realPhotos = Array.from(new Set([...roomImages, ...(typeImages[t.id] ? [typeImages[t.id]] : [])]));
       const mainImage = realPhotos[0] || ROOM_PLACEHOLDER_IMAGE;
-      const gallery = realPhotos.slice(0, 8);
+      const gallery = realPhotos;
 
       const slug =
         groupList.length > 1 ? `${t.slug}-${createHash("sha1").update(key).digest("hex").slice(0, 6)}` : t.slug;

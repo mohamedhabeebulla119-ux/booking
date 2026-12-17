@@ -40,13 +40,13 @@ function layout(title: string, body: string) {
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9;padding:24px 12px;">
     <tr><td align="center">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e2e8f0;">
-        <tr><td style="background:#D6336C;padding:20px 24px;color:#ffffff;">
+        <tr><td style="background:#006CE4;padding:20px 24px;color:#ffffff;">
           <div style="font-size:20px;font-weight:bold;letter-spacing:2px;">${esc(h.hotelName)}</div>
           <div style="font-size:12px;opacity:.85;margin-top:2px;">${esc(h.address)}</div>
         </td></tr>
         <tr><td style="padding:24px;font-size:14px;line-height:1.6;">${body}</td></tr>
         <tr><td style="padding:16px 24px;background:#f8fafc;font-size:12px;color:#64748b;border-top:1px solid #e2e8f0;">
-          ${esc(h.hotelName)} · ${esc(h.contactPhone)} · <a href="mailto:${esc(h.contactEmail)}" style="color:#D6336C;">${esc(h.contactEmail)}</a>
+          ${esc(h.hotelName)} · ${esc(h.contactPhone)} · <a href="mailto:${esc(h.contactEmail)}" style="color:#006CE4;">${esc(h.contactEmail)}</a>
         </td></tr>
       </table>
     </td></tr>
@@ -102,7 +102,7 @@ export async function sendBookingInvoiceEmail(bookingId: string): Promise<boolea
       </table>
 
       <p style="margin:20px 0;">
-        <a href="${esc(voucherUrl)}" style="display:inline-block;background:#D6336C;color:#ffffff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:bold;">View or cancel your booking</a>
+        <a href="${esc(voucherUrl)}" style="display:inline-block;background:#006CE4;color:#ffffff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:bold;">View or cancel your booking</a>
       </p>
       <p style="color:#64748b;font-size:13px;">${esc(h.cancellationPolicy)} Use the button above to view or print your booking, or to cancel it within the cancellation period.</p>
     `;
@@ -151,7 +151,7 @@ export async function sendLoginCodeEmail(email: string, code: string): Promise<b
   const body = `
     <h2 style="margin:0 0 12px;font-size:20px;color:#0f172a;">Your sign-in code</h2>
     <p>Use this code to sign in to ${esc(h.hotelName)} and manage your bookings:</p>
-    <p style="font-size:32px;font-weight:bold;letter-spacing:8px;color:#D6336C;margin:20px 0;">${esc(code)}</p>
+    <p style="font-size:32px;font-weight:bold;letter-spacing:8px;color:#006CE4;margin:20px 0;">${esc(code)}</p>
     <p style="color:#64748b;font-size:13px;">The code expires in 10 minutes. If you did not request it, you can ignore this email.</p>
   `;
   return mailer.sendEmail({

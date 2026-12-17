@@ -7,10 +7,11 @@ import { getHotelSettings } from "@/config/hotel-settings";
 export const dynamic = "force-dynamic";
 
 export default async function RoomsPage({
-  searchParams,
+  searchParams: query,
 }: {
-  searchParams?: { [key: string]: string | string[] | undefined };
+  searchParams?: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
+  const searchParams = await query;
   const checkIn = (searchParams?.checkIn as string) || isoDateFromToday(1);
   const checkOut = (searchParams?.checkOut as string) || isoDateFromToday(3);
   const adults = searchParams?.adults ? Number(searchParams.adults) : undefined;

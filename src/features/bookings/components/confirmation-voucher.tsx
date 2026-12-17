@@ -418,28 +418,28 @@ export const ConfirmationVoucher: React.FC<ConfirmationVoucherProps> = ({
               <div className="flex justify-between">
                 <span>Room Charges ({booking.totalNights} nights)</span>
                 <span className="font-semibold text-neutral-900">
-                  ${booking.subTotal.toLocaleString()}
+                  {booking.currency} {booking.subTotal.toFixed(2)}
                 </span>
               </div>
 
               <div className="flex justify-between">
                 <span>VAT / City Hotel Taxes</span>
                 <span className="font-semibold text-neutral-900">
-                  {booking.taxAmount > 0 ? `$${booking.taxAmount.toLocaleString()}` : "Included"}
+                  {booking.taxAmount > 0 ? `${booking.currency} ${booking.taxAmount.toLocaleString()}` : "Included"}
                 </span>
               </div>
 
               <div className="flex justify-between">
                 <span>Service Surcharge</span>
                 <span className="font-semibold text-neutral-900">
-                  {booking.serviceCharge > 0 ? `$${booking.serviceCharge.toLocaleString()}` : "Included"}
+                  {booking.serviceCharge > 0 ? `${booking.currency} ${booking.serviceCharge.toLocaleString()}` : "Included"}
                 </span>
               </div>
 
               <div className="pt-2 border-t border-neutral-200 flex justify-between items-baseline font-bold text-neutral-900 text-sm">
                 <span>Total Reservation Value</span>
                 <span className="text-xl text-neutral-900 font-bold">
-                  ${booking.totalAmount.toLocaleString()}
+                  {booking.currency} {booking.totalAmount.toFixed(2)}
                 </span>
               </div>
 
@@ -453,11 +453,11 @@ export const ConfirmationVoucher: React.FC<ConfirmationVoucherProps> = ({
                 <div>
                   {isPaid ? (
                     <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold">
-                      Paid in Full (${booking.totalAmount.toLocaleString()})
+                      {latestPayment?.paymentMethod?.includes("sandbox") ? "Test payment" : "Paid in Full"} ({booking.currency} {booking.totalAmount.toFixed(2)})
                     </span>
                   ) : (
                     <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 font-bold">
-                      Payable at Check-in: ${booking.totalAmount.toLocaleString()}
+                      Payable at Check-in: {booking.currency} {booking.totalAmount.toFixed(2)}
                     </span>
                   )}
                 </div>

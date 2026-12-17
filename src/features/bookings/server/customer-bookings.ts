@@ -1,6 +1,6 @@
 import { BookingStatus, PaymentStatus } from "@prisma/client";
 import { db } from "@/lib/db/client";
-import { getHotelSettings } from "@/config/hotel-settings";
+import { GUEST_CANCELLATION_HOURS } from "@/config/hotel-settings";
 import { sendBookingStatusEmail } from "@/lib/email/booking-emails";
 
 export interface CustomerBookingView {
@@ -35,13 +35,9 @@ export class CustomerBookingError extends Error {
 
 const CANCELLABLE: BookingStatus[] = [BookingStatus.PENDING, BookingStatus.CONFIRMED];
 
-/** Guests may cancel until `cancellationHours` before the check-in time. */
-export function isWithinCancellationWindow(checkInDate: Date): boolean {
-  const { cancellationHours, checkInTime } = getHotelSettings();
-  const [h, m] = (checkInTime || "14:00").split(":").map(Number);
-  const checkInAt = new Date(checkInDate);
-  checkInAt.setUTCHours(h || 0, m || 0, 0, 0);
-  return checkInAt.getTime() - Date.now() >= (cancellationHours || 0) * 3_600_000;
+export function isWithinCancellationWindow(createdAt: Date): boolean {
+  const ageMs = Date.now() - createdAt.getTime();
+  return ageMs >= 0 && ageMs < GUEST_CANCELLATION_HOURS * 3_600_000;
 }
 
 function toView(b: any): CustomerBookingView {
@@ -67,7 +63,7 @@ function toView(b: any): CustomerBookingView {
     paymentMethod: payment?.paymentMethod ?? null,
     specialRequests: b.specialRequests,
     createdAt: b.createdAt.toISOString(),
-    canCancel: CANCELLABLE.includes(b.status) && isWithinCancellationWindow(b.checkInDate),
+    canCancel: !(payment?.gateway === "payments.lk" && b.status === "PENDING") && CANCELLABLE.includes(b.status) && isWithinCancellationWindow(b.createdAt),
   };
 }
 
@@ -106,19 +102,19 @@ export async function cancelCustomerBooking(userId: string | null, idOrNumber: s
     ? await db.booking.findUnique({ where: { id: idOrNumber } })
     : null;
   if (!booking) throw new CustomerBookingError("Booking not found", 404);
+  if (booking.status === "PENDING" && await db.payment.findFirst({ where: { bookingId: booking.id, gateway: "payments.lk" } })) throw new CustomerBookingError("Wait for payment verification or checkout expiry.", 409);
   if (!CANCELLABLE.includes(booking.status)) {
     throw new CustomerBookingError(`A ${booking.status.toLowerCase().replace("_", " ")} booking cannot be cancelled.`, 409);
   }
-  if (!isWithinCancellationWindow(booking.checkInDate)) {
-    const { cancellationHours } = getHotelSettings();
+  if (!isWithinCancellationWindow(booking.createdAt)) {
     throw new CustomerBookingError(
-      `Online cancellation closes ${cancellationHours} hours before check-in. Please contact the front desk.`,
+      "Online cancellation is available within 24 hours of booking. Please contact the front desk.",
       409
     );
   }
 
   const updated = await db.booking.update({
-    where: { id: booking.id },
+    where: { id: booking.id, status: { in: CANCELLABLE } },
     data: {
       status: BookingStatus.CANCELLED,
       cancelledAt: new Date(),

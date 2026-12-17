@@ -1,22 +1,18 @@
-import { NextRequest } from "next/server";
-import { initiatePaymentSchema } from "@/validations/payment.schema";
-import { sendSuccess, sendError } from "@/utils/api-response";
+import { db } from "@/lib/db/client";
+import { getCurrentUserSession } from "@/lib/auth/session";
+import { gateway } from "@/lib/payments/payments-lk";
+import { reconcile } from "@/lib/payments/settle";
 
-export async function POST(req: NextRequest) {
-  try {
-    const body = await req.json();
-    const validatedData = initiatePaymentSchema.parse(body);
-
-    // PaymentService delegating to PayHereProvider or StripeProvider
-    return sendSuccess(
-      {
-        bookingId: validatedData.bookingId,
-        gateway: validatedData.gateway,
-        paymentUrl: "https://sandbox.payhere.lk/pay/checkout-mock",
-      },
-      "Payment session initiated"
-    );
-  } catch (error: any) {
-    return sendError(error.message, 400);
-  }
+// Resume or verify the existing checkout, never create a second charge.
+export async function POST(req: Request) {
+  const session = await getCurrentUserSession();
+  if (!session) return Response.json({}, { status: 401 });
+  const { bookingId } = await req.json().catch(() => ({}));
+  if (typeof bookingId !== "string") return Response.json({}, { status: 400 });
+  const p = await db.payment.findFirst({ where: { bookingId, gateway, booking: { userId: session.userId } } });
+  if (!p) return Response.json({}, { status: 404 });
+  const id = (p.gatewayPayload as { checkoutId?: string } | null)?.checkoutId;
+  if (!id) return Response.json({ state: p.status === "FAILED" ? "failed" : "pending" });
+  try { return Response.json(await reconcile(id)); }
+  catch { return Response.json({ state: "review" }, { status: 503 }); }
 }

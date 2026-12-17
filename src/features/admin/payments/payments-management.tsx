@@ -441,7 +441,10 @@ export const PaymentsManagement: React.FC<PaymentsManagementProps> = ({
                             <span>Receipt</span>
                           </button>
 
-                          {p.status === "COMPLETED" && (
+                          {p.gateway === "payments.lk" && p.status === "COMPLETED" && (
+                            <span className="text-xs text-neutral-600">Refund via Payments.lk</span>
+                          )}
+                          {p.gateway !== "payments.lk" && p.status === "COMPLETED" && (
                             <button
                               type="button"
                               onClick={() => handleRefund(p.id, p.transactionId || p.id)}

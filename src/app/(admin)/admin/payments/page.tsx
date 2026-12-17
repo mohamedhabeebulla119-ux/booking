@@ -42,7 +42,7 @@ export default async function AdminPaymentsPage() {
 
   const serializedPayments = payments.map((p) => ({
     id: p.id,
-    transactionId: p.transactionId,
+    transactionId: p.gateway === "payments.lk" ? (p.gatewayPayload as { paymentId?: string } | null)?.paymentId || p.booking.bookingNumber : p.transactionId,
     gateway: p.gateway,
     amount: Number(p.amount),
     currency: p.currency,

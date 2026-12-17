@@ -26,7 +26,7 @@ interface AuthContextType {
     email: string;
     password: string;
     phoneNumber?: string;
-  }) => Promise<{ success: boolean; error?: string }>;
+  }) => Promise<{ success: boolean; confirmationRequired?: boolean; error?: string }>;
   logout: () => Promise<void>;
 }
 
@@ -239,18 +239,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (!res.ok || !json.success) {
         throw new Error(json.error || "Registration failed");
       }
-
-      const u = json.data.user;
-      saveUserSession({
-        id: u.id,
-        email: u.email,
-        firstName: u.firstName,
-        lastName: u.lastName,
-        role: u.role?.name || "CUSTOMER",
-        avatarUrl: u.avatarUrl,
-      });
-
-      return { success: true };
+      return { success: true, confirmationRequired: true };
     } catch (err: any) {
       return { success: false, error: err.message };
     } finally {

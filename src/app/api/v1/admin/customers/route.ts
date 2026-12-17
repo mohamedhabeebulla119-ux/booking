@@ -1,3 +1,4 @@
+import { publicUserFields } from "@/lib/auth/public-user";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db/client";
 import { RoleType } from "@prisma/client";
@@ -8,7 +9,7 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const search = searchParams.get("search");
 
-    const where: any = {};
+    const where: any = { role: { name: "CUSTOMER" } };
     if (search && search.trim()) {
       const q = search.trim();
       where.OR = [
@@ -22,7 +23,8 @@ export async function GET(req: NextRequest) {
 
     const customers = await db.user.findMany({
       where,
-      include: {
+      select: {
+        ...publicUserFields,
         role: true,
         bookings: {
           include: {
@@ -99,7 +101,8 @@ export async function POST(req: NextRequest) {
         roleId: customerRole.id,
         passwordHash: "crm_registered_guest_no_direct_login",
       },
-      include: {
+      select: {
+        ...publicUserFields,
         role: true,
         bookings: true,
         reviews: true,
@@ -151,7 +154,7 @@ export async function PUT(req: NextRequest) {
     }
 
     const updated = await db.user.update({
-      where: { id },
+      where: { id, role: { name: "CUSTOMER" } },
       data: {
         firstName: firstName.trim(),
         lastName: lastName.trim(),
@@ -159,7 +162,8 @@ export async function PUT(req: NextRequest) {
         phoneNumber: phoneNumber?.trim() || null,
         country: country?.trim() || null,
       },
-      include: {
+      select: {
+        ...publicUserFields,
         role: true,
         bookings: {
           include: {
@@ -201,30 +205,10 @@ export async function DELETE(req: NextRequest) {
       );
     }
 
-    // Check if customer has active reservations
-    const activeBookings = await db.booking.count({
-      where: {
-        userId: id,
-        status: { in: ["PENDING", "CONFIRMED", "CHECKED_IN"] },
-      },
+    const result = await db.user.deleteMany({
+      where: { id, role: { name: "CUSTOMER" }, bookings: { none: {} }, reviews: { none: {} }, notifications: { none: {} } },
     });
-
-    if (activeBookings > 0) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: `Cannot delete profile: Guest has ${activeBookings} active/in-house reservations. Cancel or complete them first.`,
-        },
-        { status: 400 }
-      );
-    }
-
-    // Clean up dependent reviews and past bookings
-    await db.review.deleteMany({ where: { userId: id } });
-    await db.booking.deleteMany({ where: { userId: id } });
-    await db.notification.deleteMany({ where: { userId: id } });
-
-    await db.user.delete({ where: { id } });
+    if (!result.count) return NextResponse.json({ success: false, error: "Only guests without account history can be deleted." }, { status: 409 });
 
     return NextResponse.json({
       success: true,

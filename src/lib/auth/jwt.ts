@@ -29,6 +29,7 @@ function base64UrlDecode(str: string): string {
 }
 
 export function signToken(payload: Omit<JwtPayload, "exp">, expiresInSeconds = 7 * 24 * 60 * 60): string {
+  if (!authConfig.jwtSecret) throw new Error("JWT_SECRET is required");
   const header = { alg: "HS256", typ: "JWT" };
   const exp = Math.floor(Date.now() / 1000) + expiresInSeconds;
   const fullPayload: JwtPayload = { ...payload, exp };
@@ -48,7 +49,7 @@ export function signToken(payload: Omit<JwtPayload, "exp">, expiresInSeconds = 7
 }
 
 export function verifyToken(token: string): JwtPayload | null {
-  if (!token || typeof token !== "string") return null;
+  if (!authConfig.jwtSecret || !token || typeof token !== "string") return null;
 
   try {
     const parts = token.split(".");
@@ -70,7 +71,7 @@ export function verifyToken(token: string): JwtPayload | null {
 
     const payload: JwtPayload = JSON.parse(base64UrlDecode(encodedPayload));
 
-    if (payload.exp && payload.exp < Math.floor(Date.now() / 1000)) {
+    if (typeof payload.exp !== "number" || payload.exp <= Math.floor(Date.now() / 1000)) {
       return null; // Expired
     }
 

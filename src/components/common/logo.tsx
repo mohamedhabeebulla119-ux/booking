@@ -8,7 +8,7 @@ export function Logo({
   subtitle = siteConfig.location.city,
 }: {
   href?: string;
-  /** "dark" = pink/ink text for white backgrounds, "light" = white text over photos */
+  /** "dark" = blue/ink text for white backgrounds, "light" = white text over photos */
   tone?: "dark" | "light";
   subtitle?: string;
 }) {

@@ -27,7 +27,8 @@ function LoginForm() {
   const { loginWithGoogle, sendGmailOtp, verifyGmailOtp, loginWithEmail } = useAuth();
 
 
-  const redirectUrl = searchParams.get("redirect") || "/dashboard";
+  const requested = searchParams.get("redirect") || "";
+  const redirectUrl = /^\/(?!\/)/.test(requested) && !/[\\\s]/.test(requested) ? requested : "/dashboard";
   // Opening /admin sends people here with ?redirect=/admin… → show the staff sign-in
   const isStaffLogin = redirectUrl.startsWith("/admin");
 

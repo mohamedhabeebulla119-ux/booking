@@ -1,0 +1,11 @@
+export const MAX_ROOM_PHOTOS = 20;
+
+export function roomPhotos(input: unknown) {
+  if (!Array.isArray(input) || input.length > MAX_ROOM_PHOTOS) return null;
+  const urls = new Set<string>();
+  for (const url of input) {
+    if (typeof url !== "string" || !/^\/(uploads\/rooms|images)\/[\w./-]+\.(webp|png|jpe?g|avif)$/i.test(url) || url.includes("..")) return null;
+    urls.add(url);
+  }
+  return Array.from(urls, (imageUrl, i) => ({ imageUrl, displayOrder: i + 1, isFeatured: i === 0 }));
+}

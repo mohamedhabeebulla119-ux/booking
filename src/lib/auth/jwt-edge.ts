@@ -18,7 +18,7 @@ function base64UrlToBytes(input: string): Uint8Array<ArrayBuffer> {
 }
 
 export async function verifyTokenEdge(token: string | undefined, secret: string): Promise<EdgeJwtPayload | null> {
-  if (!token) return null;
+  if (!secret || !token) return null;
   const parts = token.split(".");
   if (parts.length !== 3) return null;
   const [header, payload, signature] = parts;
@@ -41,7 +41,7 @@ export async function verifyTokenEdge(token: string | undefined, secret: string)
     if (!valid) return null;
 
     const data = JSON.parse(new TextDecoder().decode(base64UrlToBytes(payload))) as EdgeJwtPayload;
-    if (data.exp && data.exp < Math.floor(Date.now() / 1000)) return null;
+    if (typeof data.exp !== "number" || data.exp <= Math.floor(Date.now() / 1000)) return null;
     return data;
   } catch {
     return null;

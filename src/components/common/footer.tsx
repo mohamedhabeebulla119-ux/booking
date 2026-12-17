@@ -13,6 +13,7 @@ export const Footer: React.FC = () => {
 
   // The home page has its own full-screen hero instead
   if (pathname === "/") return null;
+  const phone = pathname === "/contact" ? siteConfig.contact.whatsapp : hotel?.contactPhone;
 
   return (
     <footer className="bg-white text-neutral-600 pt-14 pb-10 border-t border-neutral-200">
@@ -37,9 +38,9 @@ export const Footer: React.FC = () => {
         <div>
           <h4 className="text-neutral-900 font-bold text-xs uppercase tracking-wide mb-4">Contact</h4>
           <ul className="space-y-2 text-xs text-neutral-600">
-            {hotel?.contactPhone && (
+            {phone && (
               <li>
-                Phone: <a href={`tel:${hotel.contactPhone.replace(/\s/g, "")}`} className="hover:text-brand-600">{hotel.contactPhone}</a>
+                Phone: <a href={`tel:${phone.replace(/\s/g, "")}`} className="hover:text-brand-600">{phone}</a>
               </li>
             )}
             {hotel?.contactEmail && (

@@ -57,7 +57,7 @@ The system consolidates two interconnected applications backed by a single autho
 | **Validation Layer** | Schema Validation | Zod 3.23+ | Shared isomorphic runtime schema validation for query params, forms, and API route payloads. |
 | **Authentication** | Identity & Access | JWT (`jose` / `jsonwebtoken`) + HTTP-Only Cookies | Secure, stateless authentication with Role-Based Access Control (RBAC: `ADMIN`, `STAFF`, `CUSTOMER`). |
 | **Media Storage** | Cloud Asset Storage | Cloudinary API / AWS S3 / Supabase Storage | Automated WebP conversion, responsive image transformations, multi-CDN caching. |
-| **Payment Gateway** | Payment Processing | PayHere Sri Lanka (Primary) / Stripe (Global) | Server-to-server IPN / Webhooks with HMAC-SHA256 signature verification, anti-replay nonces. |
+| **Payment Gateway** | Payment Processing | [Payments.lk](./PAYMENTS-LK.md) | Server-to-server IPN / Webhooks with HMAC-SHA256 signature verification, anti-replay nonces. |
 | **Notification Bus** | Transactional Mail | Nodemailer / Resend / SendGrid | HTML email templates with dynamic reservation vouchers, check-in reminders, and receipts. |
 
 ### 2.2 Directory & Monorepo Structure
@@ -746,38 +746,7 @@ await prisma.$transaction(async (tx) => {
 
 ## 9. Payment Gateway & Webhook Reconciliation Engine
 
-### 9.1 PayHere Sri Lanka Integration Architecture
-The primary gateway for Sri Lanka transactions is **PayHere**, supporting Visa, MasterCard, Amex, eZ Cash, and mCash.
-
-#### A. Gateway Initiation Flow
-1. Customer initiates checkout on `/booking/payment`.
-2. Backend verifies reservation eligibility and calculates authoritative amounts.
-3. Backend generates a cryptographically signed checkout payload:
-   ```
-   hash = UPPERCASE(MD5(merchant_id + order_id + amountFormatted + currency + UPPERCASE(MD5(merchant_secret))))
-   ```
-4. Client launches the PayHere Checkout modal with the signed hash.
-
-#### B. Asynchronous Webhook (IPN) Reconciliation
-- PayHere delivers a server-to-server POST request to `/api/v1/payments/payhere-ipn`.
-- **Signature Verification**:
-  ```typescript
-  const localMd5 = crypto
-    .createHash("md5")
-    .update(merchant_id + order_id + payhere_amount + payhere_currency + status_code + md5Secret)
-    .digest("hex")
-    .toUpperCase();
-
-  if (localMd5 !== md5sig) {
-    return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
-  }
-  ```
-- **Status Code Mapping**:
-  - `status_code === 2`: Payment Successful $\rightarrow$ Transition booking to `CONFIRMED`, payment to `COMPLETED`, trigger confirmation email.
-  - `status_code === 0`: Payment Pending $\rightarrow$ Keep booking `PENDING`.
-  - `status_code === -1` / `-2`: Cancelled or Failed $\rightarrow$ Update payment status to `FAILED`.
-
----
+See [Payments.lk setup and operations](./PAYMENTS-LK.md) for the current guest checkout, signed webhook, testing and refund procedure.
 
 ## 10. Transactional Email & Notification Pipeline
 

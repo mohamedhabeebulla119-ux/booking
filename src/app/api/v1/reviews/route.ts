@@ -85,7 +85,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const parsed = createReviewSchema.safeParse(body);
     if (!parsed.success) {
-      return sendError(parsed.error.errors[0]?.message || "Invalid review", 400);
+      return sendError(parsed.error.issues[0]?.message || "Invalid review", 400);
     }
     const data = parsed.data;
 

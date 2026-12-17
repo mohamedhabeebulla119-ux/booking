@@ -1,3 +1,4 @@
+import { roomPhotos, MAX_ROOM_PHOTOS } from "@/lib/room-photos";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db/client";
 import { RoomStatus } from "@prisma/client";
@@ -75,6 +76,8 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const photos = roomPhotos(body.imageUrls ?? (body.imageUrl ? [body.imageUrl] : []));
+    if (!photos) return NextResponse.json({ success: false, error: "Choose up to " + MAX_ROOM_PHOTOS + " uploaded room images." }, { status: 400 });
     const { roomNumber, roomTypeId, floor, status, customPrice, imageUrl, sizeSqM } = body;
     const amenityIds = parseAmenityIds(body.amenityIds) ?? [];
 
@@ -119,18 +122,7 @@ export async function POST(req: NextRequest) {
         roomAmenities: amenityIds.length
           ? { create: amenityIds.map((amenityId) => ({ amenityId })) }
           : undefined,
-        images: imageUrl
-          ? {
-              create: [
-                {
-                  imageUrl: imageUrl.trim(),
-                  altText: `Room ${roomNumber}`,
-                  isFeatured: true,
-                  displayOrder: 1,
-                },
-              ],
-            }
-          : undefined,
+        images: { create: photos },
       },
       include: roomInclude,
     });
@@ -162,6 +154,8 @@ export async function POST(req: NextRequest) {
 export async function PUT(req: NextRequest) {
   try {
     const body = await req.json();
+    const photos = roomPhotos(body.imageUrls ?? (body.imageUrl ? [body.imageUrl] : []));
+    if (!photos) return NextResponse.json({ success: false, error: "Choose up to " + MAX_ROOM_PHOTOS + " uploaded room images." }, { status: 400 });
     const { id, roomNumber, roomTypeId, floor, status, customPrice, imageUrl, sizeSqM } = body;
     const amenityIds = parseAmenityIds(body.amenityIds);
 
@@ -195,6 +189,7 @@ export async function PUT(req: NextRequest) {
         status: (status as RoomStatus) || RoomStatus.AVAILABLE,
         customPrice: parsePrice(customPrice),
         sizeSqM: parseSize(sizeSqM),
+        images: body.imageUrls !== undefined ? { deleteMany: {}, create: photos } : undefined,
         // Replace the room's specifications when the form sends them
         roomAmenities:
           amenityIds !== undefined
@@ -203,7 +198,7 @@ export async function PUT(req: NextRequest) {
       },
     });
 
-    if (imageUrl) {
+    if (body.imageUrls === undefined && imageUrl) {
       // Upsert featured image
       const existingImg = await db.roomImage.findFirst({
         where: { roomId: id, isFeatured: true },

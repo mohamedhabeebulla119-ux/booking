@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
 
     const res = NextResponse.json({
       success: true,
-      data: result,
+      data: { user: result.user },
       message: "Gmail address verified and signed in successfully",
     });
 

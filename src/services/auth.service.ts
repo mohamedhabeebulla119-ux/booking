@@ -1,3 +1,4 @@
+import { registerGuest, verifyGuest } from "@/lib/auth/supabase";
 import { db } from "@/lib/db/client";
 import { signToken } from "@/lib/auth/jwt";
 import { hashPassword, comparePassword } from "@/lib/auth/password";
@@ -7,91 +8,29 @@ import { UserRole } from "@/types/enums";
 import { LoginDto, RegisterDto, AuthResponseDto } from "@/types/dtos/auth.dto";
 
 export class AuthService {
-  async register(data: RegisterDto): Promise<AuthResponseDto> {
-    const email = data.email.toLowerCase().trim();
-
-    try {
-      // Check if user exists in DB
-      const existing = await db.user.findUnique({
-        where: { email },
-      });
-
-      if (existing) {
-        throw new Error("An account with this email already exists");
-      }
-
-      // Find or create customer role
-      let customerRole = await db.role.findFirst({
-        where: { name: "CUSTOMER" },
-      });
-
-      if (!customerRole) {
-        customerRole = await db.role.create({
-          data: {
-            name: "CUSTOMER",
-            description: "Standard hotel guest",
-          },
-        });
-      }
-
-      const passwordHash = await hashPassword(data.password);
-
-      const created = await db.user.create({
-        data: {
-          email,
-          firstName: data.firstName,
-          lastName: data.lastName,
-          passwordHash,
-          phoneNumber: data.phoneNumber || null,
-          country: data.country || "Sri Lanka",
-          roleId: customerRole.id,
-        },
-        include: { role: true },
-      });
-
-      const token = signToken({
-        userId: created.id,
-        email: created.email,
-        role: UserRole.CUSTOMER,
-        firstName: created.firstName,
-        lastName: created.lastName,
-        avatarUrl: created.avatarUrl || undefined,
-      });
-
-      const { passwordHash: _, ...userWithoutPassword } = created;
-      return {
-        user: {
-          ...userWithoutPassword,
-          role: {
-            id: customerRole.id,
-            name: UserRole.CUSTOMER,
-            description: customerRole.description,
-            createdAt: customerRole.createdAt,
-            updatedAt: customerRole.updatedAt,
-          },
-        },
-        token,
-      };
-    } catch (err: any) {
-      if (err.message && err.message.includes("already exists")) {
-        throw err;
-      }
-
-      console.error("Registration failed:", err);
-      throw new Error("Registration failed. Please try again.");
-    }
+  async register(data: RegisterDto) {
+    await registerGuest({ ...data, email: data.email.trim().toLowerCase() });
   }
 
   async login(data: LoginDto): Promise<AuthResponseDto> {
-    const email = data.email.toLowerCase().trim();
-
-    // Unknown email and wrong password give the same answer (no account probing).
-    const user = await db.user.findUnique({
-      where: { email },
-      include: { role: true },
-    });
+    const email = data.email.trim().toLowerCase();
+    let user = await db.user.findUnique({ where: { email }, include: { role: true } });
+    // Existing staff identities can only authenticate with their local password.
     if (!user || !(await comparePassword(data.password, user.passwordHash))) {
-      throw new Error("Invalid email or password");
+      if (user && user.role.name !== "CUSTOMER") throw new Error("Invalid email or password");
+      const profile = await verifyGuest({ email, password: data.password });
+      if (!user) {
+        user = await db.user.create({
+          data: {
+            email, ...profile, passwordHash: "SUPABASE",
+            role: { connectOrCreate: {
+              where: { name: "CUSTOMER" },
+              create: { name: "CUSTOMER", description: "Standard hotel guest" },
+            } },
+          },
+          include: { role: true },
+        });
+      }
     }
 
     const token = signToken({

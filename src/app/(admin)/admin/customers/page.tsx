@@ -14,6 +14,7 @@ export default async function AdminCustomersPage() {
 
   try {
     customers = await db.user.findMany({
+      where: { role: { name: "CUSTOMER" } },
       include: {
         role: true,
         bookings: {
