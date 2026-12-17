@@ -178,9 +178,9 @@ export const TiffanyRoomsCatalog: React.FC<TiffanyRoomsCatalogProps> = ({
             <div className="flex items-center gap-2 text-neutral-900 bg-neutral-50 px-3.5 py-2 rounded-xl border border-neutral-200">
               <CalendarIcon className="w-4 h-4 text-brand-600" />
               <span className="font-bold">
-                {checkIn} — {checkOut}
+                <span className="whitespace-nowrap">{checkIn}</span> — <span className="whitespace-nowrap">{checkOut}</span>
               </span>
-              <span className="px-2 py-0.5 rounded-full bg-brand-600 text-white text-[11px] font-bold">
+              <span className="shrink-0 whitespace-nowrap px-2 py-0.5 rounded-full bg-brand-600 text-white text-[11px] font-bold">
                 {nights} {nights === 1 ? "night" : "nights"}
               </span>
             </div>
@@ -331,7 +331,7 @@ export const TiffanyRoomsCatalog: React.FC<TiffanyRoomsCatalogProps> = ({
                               </Link>
                               <Link
                                 href={checkoutUrl}
-                                className="px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition-colors flex items-center gap-1.5"
+                                className="px-3 sm:px-6 min-h-11 justify-center max-sm:flex-1 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition-colors flex items-center gap-1.5"
                               >
                                 <span>Select room</span>
                                 <ArrowRight className="w-3.5 h-3.5" />

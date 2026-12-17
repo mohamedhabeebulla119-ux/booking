@@ -156,7 +156,7 @@ function BookingPaymentContent() {
             </div>
 
             {/* Visual Stepper */}
-            <div className="flex items-center space-x-3 text-xs">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs">
               <Link
                 href={`/booking/checkout?${searchParams.toString()}`}
                 className="flex items-center space-x-2 text-emerald-700 hover:text-emerald-300 font-bold transition"
@@ -230,7 +230,7 @@ function BookingPaymentContent() {
                   </Link>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 text-neutral-600">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 [overflow-wrap:anywhere] text-neutral-600">
                   <div>
                     <span className="text-neutral-400 block text-[10px]">Guest Name</span>
                     <span className="font-bold text-neutral-900 text-sm">

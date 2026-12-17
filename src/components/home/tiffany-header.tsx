@@ -37,7 +37,7 @@ export const TiffanyHeader: React.FC = () => {
           </nav>
 
           {/* 3. Right Action Controls */}
-          <div className="hidden lg:flex items-center space-x-5 text-sm">
+          <div className="hidden xl:flex items-center space-x-5 text-sm">
 
             {/* Authentication Indicator */}
             {user ? (
@@ -84,17 +84,17 @@ export const TiffanyHeader: React.FC = () => {
           </div>
 
           {/* 4. Mobile Menu Toggle */}
-          <div className="flex items-center space-x-3 xl:hidden">
+          <div className="flex items-center gap-1 xl:hidden">
             <Link
               href="/rooms"
-              className="px-4 py-1.5 rounded-full bg-brand-600 text-white text-xs font-bold uppercase tracking-wider"
+              className="whitespace-nowrap px-3 py-3 rounded-full bg-brand-600 text-white text-xs font-bold uppercase tracking-wider"
             >
               Book Now
             </Link>
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-lg text-white hover:bg-white/10 focus:outline-none"
+              aria-expanded={mobileMenuOpen} className="p-2.5 rounded-lg text-white hover:bg-white/10 focus:outline-none"
               aria-label="Toggle navigation menu"
             >
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -105,7 +105,7 @@ export const TiffanyHeader: React.FC = () => {
 
       {/* 5. Mobile Navigation Drawer */}
       {mobileMenuOpen && (
-        <div className="xl:hidden bg-white text-neutral-900 border-b border-neutral-200 px-6 py-6 space-y-4 animate-in slide-in-from-top-2">
+        <div className="xl:hidden max-h-[calc(100dvh-5rem)] overflow-y-auto bg-white text-neutral-900 border-b border-neutral-200 px-6 py-6 space-y-4 animate-in slide-in-from-top-2">
           <nav className="flex flex-col space-y-3">
             {navLinks.map((link) => (
               <Link

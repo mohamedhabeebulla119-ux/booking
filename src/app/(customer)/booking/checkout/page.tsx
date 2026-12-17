@@ -195,7 +195,7 @@ function CheckoutContent() {
             </div>
 
             {/* Visual Stepper */}
-            <div className="flex items-center space-x-3 text-xs">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs">
               <div className="flex items-center space-x-2 text-neutral-900 font-bold">
                 <span className="w-6 h-6 rounded-full bg-brand-600 text-white flex items-center justify-center text-xs">
                   1
@@ -236,7 +236,7 @@ function CheckoutContent() {
               )}
 
               {/* Guest Contact Information Card */}
-              <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200/90 shadow-sm space-y-5">
+              <div className="bg-white rounded-2xl p-4 sm:p-8 border border-neutral-200/90 shadow-sm space-y-5">
                 <div className="flex items-center justify-between border-b border-neutral-100 pb-4">
                   <h2 className="text-lg sm:text-xl font-bold text-neutral-900">
                     Lead Guest Information
@@ -313,12 +313,12 @@ function CheckoutContent() {
                     <label className="block font-bold text-neutral-700 mb-1.5">
                       Phone Number *
                     </label>
-                    <div className="flex gap-2">
+                    <div className="flex max-[380px]:flex-col gap-2">
                       <select
                         aria-label="Phone country code"
                         value={phoneRegion}
                         onChange={(e) => setPhoneRegion(e.target.value as CountryCode)}
-                        className="w-28 shrink-0 truncate px-2 py-3 rounded-xl border border-neutral-200 focus:border-brand-600 focus:outline-none text-neutral-900 font-semibold bg-neutral-50/50 text-xs"
+                        className="w-full min-[381px]:w-28 shrink-0 truncate px-2 py-3 rounded-xl border border-neutral-200 focus:border-brand-600 focus:outline-none text-neutral-900 font-semibold bg-neutral-50/50 text-xs"
                       >
                         {regions.map(({ code, name, prefix }) => (
                           <option key={code} value={code}>{prefix} ({code}) {name}</option>
@@ -330,7 +330,7 @@ function CheckoutContent() {
                         value={phoneNumber}
                         onChange={(e) => setPhoneNumber(e.target.value)}
                         aria-label="Phone number" autoComplete="tel-national" inputMode="tel" maxLength={32} placeholder="Phone number"
-                        className="min-w-0 flex-1 px-3 py-3 rounded-xl border border-neutral-200 focus:border-brand-600 focus:outline-none text-neutral-900 font-semibold bg-neutral-50/50"
+                        className="min-w-0 min-[381px]:flex-1 px-3 py-3 rounded-xl border border-neutral-200 focus:border-brand-600 focus:outline-none text-neutral-900 font-semibold bg-neutral-50/50"
                       />
                     </div>
                   </div>
@@ -338,7 +338,7 @@ function CheckoutContent() {
               </div>
 
               {/* Arrival & Special Requests Card */}
-              <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200/90 shadow-sm space-y-4">
+              <div className="bg-white rounded-2xl p-4 sm:p-8 border border-neutral-200/90 shadow-sm space-y-4">
                 <h3 className="text-lg font-bold text-neutral-900">
                   Arrival Time & Special Requests
                 </h3>
@@ -377,7 +377,7 @@ function CheckoutContent() {
               </div>
 
               {/* Policy & Terms Acceptance Guard */}
-              <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200/90 shadow-sm space-y-4">
+              <div className="bg-white rounded-2xl p-4 sm:p-8 border border-neutral-200/90 shadow-sm space-y-4">
                 <label className="flex items-start space-x-3 text-xs text-neutral-700 cursor-pointer">
                   <input
                     type="checkbox"

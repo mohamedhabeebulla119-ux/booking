@@ -9,6 +9,7 @@ import { siteConfig } from "@/config/site.config";
 
 export const TiffanyHero: React.FC = () => {
   const router = useRouter();
+  const [searching, startSearch] = React.useTransition();
 
   // Helper date formatters (YYYY-MM-DD)
   const today = new Date();
@@ -21,18 +22,18 @@ export const TiffanyHero: React.FC = () => {
 
   const [checkIn, setCheckIn] = useState(formatDate(defaultCheckIn));
   const [checkOut, setCheckOut] = useState(formatDate(defaultCheckOut));
-  const [rooms, setRooms] = useState("");
-  const [adults, setAdults] = useState("");
+  function nextDay(value: string) {
+    const day = new Date(value + "T00:00:00Z");
+    day.setUTCDate(day.getUTCDate() + 1);
+    return formatDate(day);
+  }
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSearch = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (searching) return;
     const params = new URLSearchParams();
-    if (checkIn) params.set("checkIn", checkIn);
-    if (checkOut) params.set("checkOut", checkOut);
-    if (rooms) params.set("rooms", rooms);
-    if (adults) params.set("adults", adults);
-
-    router.push(`/rooms?${params.toString()}`);
+    new FormData(event.currentTarget).forEach((value, key) => params.set(key, String(value)));
+    startSearch(() => router.push("/rooms?" + params.toString()));
   };
 
   return (
@@ -78,7 +79,7 @@ export const TiffanyHero: React.FC = () => {
       {/* 3. Floating Modern Booking / Search Bar (Anchored at Hero Base) */}
       <div className="relative z-20 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pb-[clamp(0.75rem,3dvh,3rem)]">
         <form
-          onSubmit={handleSearch}
+          action="/rooms" method="get" onSubmit={handleSearch}
           className="bg-white rounded-xl p-4 sm:p-5 border border-neutral-200 grid grid-cols-2 lg:flex lg:flex-row items-stretch lg:items-center gap-3 text-neutral-800"
         >
           {/* Hotel Location (single property) */}
@@ -95,41 +96,45 @@ export const TiffanyHero: React.FC = () => {
           </div>
 
           {/* Check-in Date Picker */}
-          <div className="min-w-0 w-full lg:w-44 border-b lg:border-b-0 lg:border-r border-neutral-200 pb-3 lg:pb-0 lg:px-3">
+          <div className="min-w-0 w-full lg:w-44 border-b lg:border-b-0 lg:border-r border-neutral-200 pb-0 lg:px-3">
             <label className="block text-[11px] font-bold text-neutral-500 uppercase tracking-wider mb-1">
               Check-in
             </label>
             <div className="flex items-center space-x-2">
-              <CalendarIcon className="w-4 h-4 text-neutral-400 shrink-0" />
+              <CalendarIcon className="hidden sm:block w-4 h-4 text-neutral-400 shrink-0" />
               <input
                 type="date"
-                value={checkIn}
+                name="checkIn" required value={checkIn}
                 min={formatDate(today)}
-                onChange={(e) => setCheckIn(e.target.value)}
-                className="min-w-0 w-full text-xs sm:text-sm font-semibold text-neutral-900 focus:outline-none bg-transparent cursor-pointer"
+                onChange={(e) => {
+                  const date = e.target.value;
+                  setCheckIn(date);
+                  if (date && date >= checkOut) setCheckOut(nextDay(date));
+                }}
+                className="min-w-0 w-full min-h-11 lg:min-h-0 text-sm font-semibold text-neutral-900 focus:outline-none bg-transparent cursor-pointer"
               />
             </div>
           </div>
 
           {/* Check-out Date Picker */}
-          <div className="min-w-0 w-full lg:w-44 border-b lg:border-b-0 lg:border-r border-neutral-200 pb-3 lg:pb-0 lg:px-3">
+          <div className="min-w-0 w-full lg:w-44 border-b lg:border-b-0 lg:border-r border-neutral-200 pb-0 lg:px-3">
             <label className="block text-[11px] font-bold text-neutral-500 uppercase tracking-wider mb-1">
               Check-out
             </label>
             <div className="flex items-center space-x-2">
-              <CalendarIcon className="w-4 h-4 text-neutral-400 shrink-0" />
+              <CalendarIcon className="hidden sm:block w-4 h-4 text-neutral-400 shrink-0" />
               <input
                 type="date"
-                value={checkOut}
-                min={checkIn || formatDate(today)}
+                name="checkOut" required value={checkOut}
+                min={nextDay(checkIn || formatDate(today))}
                 onChange={(e) => setCheckOut(e.target.value)}
-                className="min-w-0 w-full text-xs sm:text-sm font-semibold text-neutral-900 focus:outline-none bg-transparent cursor-pointer"
+                className="min-w-0 w-full min-h-11 lg:min-h-0 text-sm font-semibold text-neutral-900 focus:outline-none bg-transparent cursor-pointer"
               />
             </div>
           </div>
 
           {/* Rooms count */}
-          <div className="w-full lg:w-32 lg:shrink-0 border-b lg:border-b-0 lg:border-r border-neutral-200 pb-3 lg:pb-0 lg:px-3">
+          <div className="w-full lg:w-32 lg:shrink-0 border-b lg:border-b-0 lg:border-r border-neutral-200 pb-0 lg:px-3">
             <label htmlFor="search-rooms" className="block text-[11px] font-bold text-neutral-500 uppercase tracking-wider mb-1">
               Rooms
             </label>
@@ -142,15 +147,13 @@ export const TiffanyHero: React.FC = () => {
               max={5}
               step={1}
               required
-              placeholder="Enter count"
-              value={rooms}
-              onChange={(e) => setRooms(e.target.value)}
-              className="w-full [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none rounded border border-transparent bg-transparent px-1 text-xs font-semibold text-neutral-900 placeholder:text-neutral-500 focus:border-brand-600 focus:outline-none sm:text-sm"
+              defaultValue="1"
+              className="w-full [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none rounded border border-transparent bg-transparent px-1 min-h-11 lg:min-h-0 text-base font-semibold text-neutral-900 placeholder:text-neutral-500 focus:border-brand-600 focus:outline-none sm:text-sm"
             />
           </div>
 
           {/* Adults count */}
-          <div className="w-full lg:w-32 pb-3 lg:pb-0 lg:px-3">
+          <div className="w-full lg:w-32 pb-0 lg:px-3">
             <label htmlFor="search-adults" className="block text-[11px] font-bold text-neutral-500 uppercase tracking-wider mb-1 flex items-center gap-1">
               <User className="w-3 h-3 text-neutral-400" />
               <span>Adults</span>
@@ -164,19 +167,17 @@ export const TiffanyHero: React.FC = () => {
               max={8}
               step={1}
               required
-              placeholder="Enter count"
-              value={adults}
-              onChange={(e) => setAdults(e.target.value)}
-              className="w-full rounded border border-transparent bg-transparent px-1 text-xs font-semibold text-neutral-900 placeholder:text-neutral-500 focus:border-brand-600 focus:outline-none sm:text-sm"
+              defaultValue="1"
+              className="w-full rounded border border-transparent bg-transparent px-1 min-h-11 lg:min-h-0 text-base font-semibold text-neutral-900 placeholder:text-neutral-500 focus:border-brand-600 focus:outline-none sm:text-sm"
             />
           </div>
 
           {/* Teal Search Submit Button */}
           <button
-            type="submit"
+            type="submit" disabled={searching} aria-busy={searching}
             className="col-span-2 w-full lg:w-auto px-8 py-3.5 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-95 text-white font-bold text-sm tracking-wide shadow-sm transition-all shrink-0 flex items-center justify-center space-x-2"
           >
-            <span>Search</span>
+            <span aria-live="polite">{searching ? "Searching..." : "Search"}</span>
           </button>
         </form>
       </div>

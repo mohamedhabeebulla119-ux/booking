@@ -5,12 +5,14 @@ import Link from "next/link";
 import { Logo } from "@/components/common/logo";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/features/auth/context/auth-context";
-import { Compass, User, LogOut, ChevronDown, Calendar, ShieldCheck } from "lucide-react";
+import { Menu, X, User, LogOut, ChevronDown, Calendar, ShieldCheck } from "lucide-react";
 
 export const Navbar: React.FC = () => {
   const pathname = usePathname();
   const { user, isGuest, logout } = useAuth();
   const [dropdownOpen, setDropdownOpen] = useState(false);
+
+  const [menuOpen, setMenuOpen] = useState(false);
 
   // If on the homepage, the custom TiffanyHeader is rendered directly
   if (pathname === "/") {
@@ -24,7 +26,7 @@ export const Navbar: React.FC = () => {
         <Logo />
 
         {/* Navigation Links */}
-        <nav className="hidden md:flex items-center space-x-8 text-xs uppercase tracking-wide font-bold text-neutral-700">
+        <nav id="site-links" onClick={() => setMenuOpen(false)} className={`${menuOpen ? "flex" : "hidden"} absolute inset-x-0 top-full max-h-[calc(100dvh-5rem)] overflow-y-auto flex-col bg-white px-5 py-3 shadow-md max-lg:[&>a]:py-3 lg:static lg:flex lg:flex-row lg:items-center lg:space-x-8 lg:bg-transparent lg:p-0 lg:shadow-none text-xs uppercase tracking-wide font-bold text-neutral-700`}>
           <Link
             href="/rooms"
             className={`transition-colors py-1 ${
@@ -55,20 +57,25 @@ export const Navbar: React.FC = () => {
           >
             Contact & Inquiries
           </Link>
+          <Link href="/bookings" className="lg:hidden">My bookings</Link>
+          {user && <>
+            <Link href="/dashboard" className="sm:hidden">Guest Portal</Link>
+            {user.role === "ADMIN" && <Link href="/admin" className="sm:hidden">Admin Dashboard</Link>}
+            <button type="button" onClick={logout} className="py-3 text-left sm:hidden">Sign Out</button>
+          </>}
         </nav>
 
         {/* Right Action Controls */}
-        <div className="flex items-center space-x-3 sm:space-x-4">
-          <div className="hidden sm:flex items-center space-x-2">
-          </div>
+        <div className="flex items-center gap-1 sm:gap-4">
+
 
           {/* User Authentication Menu */}
           {user ? (
             <div className="relative">
               <button
                 type="button"
-                onClick={() => setDropdownOpen(!dropdownOpen)}
-                className="flex items-center space-x-2 bg-neutral-100 hover:bg-neutral-200/80 px-3 py-1.5 rounded-full border border-neutral-200 transition-all text-xs font-bold text-neutral-800"
+                aria-label="Account" onClick={() => { setMenuOpen(false); setDropdownOpen(!dropdownOpen); }}
+                className="flex items-center max-sm:hidden space-x-2 bg-neutral-100 hover:bg-neutral-200/80 px-3 py-1.5 rounded-full border border-neutral-200 transition-all text-xs font-bold text-neutral-800"
               >
                 <div className="w-6 h-6 rounded-full bg-brand-600 text-white flex items-center justify-center text-[10px] font-bold">
                   {user?.firstName?.charAt(0) || "U"}
@@ -79,7 +86,7 @@ export const Navbar: React.FC = () => {
 
               {dropdownOpen && (
                 <div
-                  className="absolute right-0 mt-2 w-52 bg-white rounded-2xl shadow-sm border border-neutral-200 py-1.5 z-50 animate-in fade-in slide-in-from-top-1"
+                  className="absolute max-sm:left-[-6rem] sm:right-0 mt-2 w-52 bg-white rounded-2xl shadow-sm border border-neutral-200 py-1.5 z-50 animate-in fade-in slide-in-from-top-1"
                   onMouseLeave={() => setDropdownOpen(false)}
                 >
                   <div className="px-3.5 py-2 border-b border-neutral-100">
@@ -128,7 +135,7 @@ export const Navbar: React.FC = () => {
           ) : (
             <Link
               href="/bookings"
-              className="text-xs font-bold uppercase tracking-wider text-neutral-700 hover:text-brand-600 px-3 py-1.5 transition-colors"
+              className="hidden lg:block text-xs font-bold uppercase tracking-wider text-neutral-700 hover:text-brand-600 px-3 py-1.5 transition-colors"
             >
               My booking
             </Link>
@@ -136,10 +143,15 @@ export const Navbar: React.FC = () => {
 
           <Link
             href="/rooms"
-            className="px-5 py-2 rounded-full bg-brand-600 hover:bg-brand-700 active:scale-95 text-white text-xs font-bold uppercase tracking-wider shadow-sm transition-all"
+            className="whitespace-nowrap px-3 sm:px-5 py-3 sm:py-2 rounded-full bg-brand-600 hover:bg-brand-700 active:scale-95 text-white text-xs font-bold uppercase tracking-wider shadow-sm transition-all"
           >
             Book Now
           </Link>
+          <button type="button" aria-label="Toggle navigation menu" aria-expanded={menuOpen}
+            aria-controls="site-links" className="p-2.5 lg:hidden"
+            onClick={() => { setDropdownOpen(false); setMenuOpen(!menuOpen); }}>
+            {menuOpen ? <X /> : <Menu />}
+          </button>
         </div>
       </div>
     </header>
