@@ -1,11 +1,9 @@
 import sharp from "sharp";
 import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import fs from "fs";
-import path from "path";
+import { db } from "@/lib/db/client";
+import { Prisma } from "@prisma/client";
 
-// POST /api/v1/upload/image
-// Handles multipart/form-data image uploads and stores them in /public/uploads/rooms
 export async function POST(req: NextRequest) {
   try {
     const size = Number(req.headers.get("content-length"));
@@ -26,18 +24,27 @@ export async function POST(req: NextRequest) {
     if (!meta?.format || !["jpeg", "png", "webp"].includes(meta.format)) {
       return NextResponse.json({ error: "Choose a JPEG, PNG or WebP image" }, { status: 415 });
     }
-    const buffer = await image.rotate().resize({ width: 2400, withoutEnlargement: true }).webp().toBuffer();
-    const uploadDir = path.join(process.cwd(), "public", "uploads", "rooms");
-    if (!fs.existsSync(uploadDir)) {
-      fs.mkdirSync(uploadDir, { recursive: true });
-    }
-
+    const buffer = await image.rotate().resize({ width: 1920, height: 1920, fit: "inside", withoutEnlargement: true })
+      .webp({ quality: 80 }).toBuffer();
+    if (buffer.length > 3500000) return NextResponse.json({ error: "Please choose a smaller image" }, { status: 413 });
     const uniqueFileName = randomUUID() + ".webp";
-    const filePath = path.join(uploadDir, uniqueFileName);
-
-    fs.writeFileSync(filePath, buffer);
-
-    const publicUrl = `/uploads/rooms/${uniqueFileName}`;
+    const publicUrl = "/api/room-photos/" + uniqueFileName;
+    // A cancelled form has no room link. Only sweep old, unattached drafts.
+    await db.$transaction(async tx => {
+      const expired = await tx.$queryRaw<{ url: string }[]>`
+        SELECT url FROM public.room_photo_files f
+        WHERE f."createdAt" < now() - interval '24 hours'
+          AND NOT EXISTS (SELECT FROM public.room_images WHERE "imageUrl"=f.url)
+          AND NOT EXISTS (SELECT FROM public.room_types WHERE "imageUrl"=f.url)
+        LIMIT 50 FOR UPDATE SKIP LOCKED`;
+      if (expired.length) {
+        await tx.$executeRaw`
+          DELETE FROM public.room_photo_files f WHERE url IN (${Prisma.join(expired.map(row => row.url))})
+            AND NOT EXISTS (SELECT FROM public.room_images WHERE "imageUrl"=f.url)
+            AND NOT EXISTS (SELECT FROM public.room_types WHERE "imageUrl"=f.url)`;
+      }
+      await tx.roomPhotoFile.create({ data: { url: publicUrl, data: buffer }, select: { url: true } });
+    });
 
     return NextResponse.json({
       success: true,

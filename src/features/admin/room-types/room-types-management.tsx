@@ -1,5 +1,6 @@
 "use client";
 
+import { uploadPhotoForm } from "@/lib/upload-photo-form";
 import React, { useState } from "react";
 import Image from "next/image";
 import {
@@ -101,8 +102,7 @@ export const RoomTypesManagement: React.FC<RoomTypesManagementProps> = ({
     setErrorMessage("");
 
     try {
-      const formData = new FormData();
-      formData.append("file", file);
+      const formData = await uploadPhotoForm(file);
 
       const res = await fetch("/api/v1/upload/image", {
         method: "POST",
@@ -115,7 +115,7 @@ export const RoomTypesManagement: React.FC<RoomTypesManagementProps> = ({
       }
 
       setImageUrl(data.url);
-      setSuccessMessage("Photo uploaded successfully!");
+      setSuccessMessage("Save the room type to publish this photo.");
       setTimeout(() => setSuccessMessage(""), 4000);
     } catch (err: any) {
       setErrorMessage("File upload error: " + err.message);
@@ -504,7 +504,7 @@ export const RoomTypesManagement: React.FC<RoomTypesManagementProps> = ({
                     <label className="cursor-pointer inline-flex items-center space-x-2 px-3.5 py-2 rounded-xl bg-white border border-neutral-200 hover:border-brand-600 hover:bg-neutral-50 text-neutral-800 font-bold transition shadow-sm w-full justify-center">
                       <UploadCloud className="w-4 h-4 text-brand-600" />
                       <span>
-                        {isUploading ? "Uploading Image..." : "Upload Photo from PC"}
+                        {isUploading ? "Uploading Image..." : "Upload photo"}
                       </span>
                       <input
                         type="file"
@@ -514,6 +514,7 @@ export const RoomTypesManagement: React.FC<RoomTypesManagementProps> = ({
                         disabled={isUploading}
                       />
                     </label>
+                    {imageUrl && <button type="button" disabled={isUploading} onClick={() => setImageUrl("")} className="py-2 text-xs text-red-700">Remove photo</button>}
                     <p className="text-[10px] text-neutral-400 mt-1">
                       Supports JPG, PNG, WebP from your device.
                     </p>

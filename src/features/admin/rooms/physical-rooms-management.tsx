@@ -1,5 +1,6 @@
 "use client";
 
+import { uploadPhotoForm } from "@/lib/upload-photo-form";
 import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -131,9 +132,7 @@ export const PhysicalRoomsManagement: React.FC<PhysicalRoomsManagementProps> = (
       for (const [i, file] of files.entries()) {
         setProgress("Uploading " + (i + 1) + " of " + files.length);
         try {
-          if (file.size > 5242880) throw Error("Over 5 MB");
-          const form = new FormData();
-          form.append("file", file);
+          const form = await uploadPhotoForm(file);
           const res = await fetch("/api/v1/upload/image", { method: "POST", body: form });
           const data = await res.json();
           if (!res.ok || !data.url) throw Error(data.error || "Upload failed");

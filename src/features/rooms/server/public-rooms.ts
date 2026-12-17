@@ -1,7 +1,6 @@
 import { BookingStatus, RoomStatus } from "@prisma/client";
 import { db } from "@/lib/db/client";
 import { createHash } from "crypto";
-import { getRoomTypeImages } from "@/data/room-type-images";
 
 /** Booking statuses that occupy a room for their date range. */
 export const ACTIVE_BOOKING_STATUSES: BookingStatus[] = [
@@ -63,8 +62,7 @@ export async function getPublicRoomTypes(checkIn?: string, checkOut?: string): P
   const end = parseStayDate(checkOut);
   const hasRange = !!start && !!end && end > start;
 
-  const [roomTypes, typeImages] = await Promise.all([
-    db.roomType.findMany({
+  const roomTypes = await db.roomType.findMany({
       orderBy: { basePrice: "asc" },
       include: {
         rooms: {
@@ -84,9 +82,7 @@ export async function getPublicRoomTypes(checkIn?: string, checkOut?: string): P
           },
         },
       },
-    }),
-    Promise.resolve(getRoomTypeImages()),
-  ]);
+    });
 
   const roomIds = roomTypes.flatMap((t) => t.rooms.map((r) => r.id));
   const reviews = roomIds.length
@@ -145,7 +141,7 @@ export async function getPublicRoomTypes(checkIn?: string, checkOut?: string): P
 
       const roomImages = rooms.flatMap((r) => r.images.map((i) => i.imageUrl));
       // Only photos the admin uploaded — never stock filler
-      const realPhotos = Array.from(new Set([...roomImages, ...(typeImages[t.id] ? [typeImages[t.id]] : [])]));
+      const realPhotos = Array.from(new Set([...roomImages, ...(t.imageUrl ? [t.imageUrl] : [])]));
       const mainImage = realPhotos[0] || ROOM_PLACEHOLDER_IMAGE;
       const gallery = realPhotos;
 

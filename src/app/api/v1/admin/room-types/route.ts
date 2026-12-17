@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db/client";
-import { getRoomTypeImages, setRoomTypeImage } from "@/data/room-type-images";
+import { roomPhotos } from "@/lib/room-photos";
 
 // GET /api/v1/admin/room-types
 export async function GET() {
@@ -12,15 +12,9 @@ export async function GET() {
       orderBy: { createdAt: "desc" },
     });
 
-    const imageMap = getRoomTypeImages();
-    const withImages = roomTypes.map((rt) => ({
-      ...rt,
-      imageUrl: imageMap[rt.id] || "",
-    }));
-
     return NextResponse.json({
       success: true,
-      data: withImages,
+      data: roomTypes,
     });
   } catch (error: any) {
     console.error("Error fetching room types:", error);
@@ -35,6 +29,7 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    if (body.imageUrl && !roomPhotos([body.imageUrl])) return NextResponse.json({ success: false, error: "Invalid cover photo" }, { status: 400 });
     const {
       name,
       slug,
@@ -64,6 +59,7 @@ export async function POST(req: NextRequest) {
 
     const newRoomType = await db.roomType.create({
       data: {
+        imageUrl: imageUrl === undefined ? undefined : imageUrl || null,
         name: name.trim(),
         slug: cleanSlug,
         description: description.trim(),
@@ -75,9 +71,6 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    if (imageUrl) {
-      setRoomTypeImage(newRoomType.id, imageUrl.trim());
-    }
 
     return NextResponse.json(
       {
@@ -115,6 +108,7 @@ function toInt(value: unknown, fallback: number | null): number | null {
 export async function PUT(req: NextRequest) {
   try {
     const body = await req.json();
+    if (body.imageUrl && !roomPhotos([body.imageUrl])) return NextResponse.json({ success: false, error: "Invalid cover photo" }, { status: 400 });
     const { id, name, description, basePrice, maxAdults, maxChildren, sizeSqM, bedType, imageUrl } = body;
 
     if (!id) {
@@ -136,6 +130,7 @@ export async function PUT(req: NextRequest) {
     const updated = await db.roomType.update({
       where: { id },
       data: {
+        imageUrl: imageUrl === undefined ? undefined : imageUrl || null,
         name: name.trim(),
         description: description.trim(),
         basePrice: price,
@@ -147,13 +142,10 @@ export async function PUT(req: NextRequest) {
       include: { rooms: true },
     });
 
-    if (typeof imageUrl === "string") {
-      setRoomTypeImage(updated.id, imageUrl.trim());
-    }
 
     return NextResponse.json({
       success: true,
-      data: { ...updated, imageUrl: (typeof imageUrl === "string" ? imageUrl.trim() : getRoomTypeImages()[updated.id]) || "" },
+      data: updated,
       message: "Room type updated successfully",
     });
   } catch (error: any) {
@@ -202,7 +194,7 @@ export async function DELETE(req: NextRequest) {
       db.room.deleteMany({ where: { id: { in: roomIds } } }),
       db.roomType.delete({ where: { id } }),
     ]);
-    setRoomTypeImage(id, "");
+
 
     return NextResponse.json({
       success: true,

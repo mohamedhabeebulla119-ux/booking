@@ -74,6 +74,7 @@ model User {
 }
 
 model RoomType {
+  imageUrl     String?
   id          String   @id @default(uuid())
   name        String   @unique // Deluxe Ocean View, Superior Villa, etc.
   slug        String   @unique
@@ -108,6 +109,15 @@ model Room {
   bookings       Booking[]
 
   @@map("rooms")
+}
+
+model RoomPhotoFile {
+  url String @id
+  data Bytes
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@map("room_photo_files")
 }
 
 model RoomImage {

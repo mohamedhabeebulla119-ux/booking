@@ -1,7 +1,6 @@
 import React from "react";
 import { db } from "@/lib/db/client";
 import { RoomTypesManagement } from "@/features/admin/room-types/room-types-management";
-import { getRoomTypeImages } from "@/data/room-type-images";
 
 export const dynamic = "force-dynamic";
 
@@ -15,11 +14,10 @@ export default async function AdminRoomTypesPage() {
       },
       orderBy: { createdAt: "desc" },
     });
-    const imageMap = getRoomTypeImages();
     roomTypes = data.map((rt) => ({
       ...rt,
       basePrice: Number(rt.basePrice),
-      imageUrl: imageMap[rt.id] || "",
+      imageUrl: rt.imageUrl || "",
       createdAt: rt.createdAt.toISOString(),
       updatedAt: rt.updatedAt.toISOString(),
     }));
