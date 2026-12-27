@@ -1,17 +1,16 @@
 import React from "react";
 import { db } from "@/lib/db/client";
-import { RoomTypesManagement } from "@/features/admin/room-types/room-types-management";
+import { roomTypePhotoRooms } from "@/lib/room-photos";
+import { RoomTypesManagement, type RoomTypeData } from "@/features/admin/room-types/room-types-management";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminRoomTypesPage() {
-  let roomTypes: any[] = [];
+  let roomTypes: RoomTypeData[] = [];
 
   try {
     const data = await db.roomType.findMany({
-      include: {
-        rooms: true,
-      },
+      include: roomTypePhotoRooms,
       orderBy: { createdAt: "desc" },
     });
     roomTypes = data.map((rt) => ({

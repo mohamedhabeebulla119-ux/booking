@@ -36,7 +36,7 @@ export const AdminSidebar: React.FC = () => {
   ];
 
   return (
-    <aside className="w-64 bg-white text-neutral-600 min-h-screen p-4 flex flex-col justify-between border-r border-neutral-200 shrink-0">
+    <aside className="w-64 bg-white text-neutral-600 min-h-screen p-4 flex flex-col justify-between border-r border-brand-100 shrink-0">
       <div>
         {/* Brand Header */}
         <div className="px-3 py-4 mb-5 border-b border-neutral-200 flex items-center justify-between">
@@ -62,7 +62,7 @@ export const AdminSidebar: React.FC = () => {
                     : "text-neutral-500 hover:text-neutral-900 hover:bg-neutral-50"
                 }`}
               >
-                <Icon className={`w-4 h-4 ${isActive ? "text-neutral-900" : "text-neutral-500"}`} />
+                <Icon className={`w-4 h-4 ${isActive ? "text-white" : "text-neutral-500"}`} />
                 <span>{item.label}</span>
               </Link>
             );

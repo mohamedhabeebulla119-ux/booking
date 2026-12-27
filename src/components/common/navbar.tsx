@@ -20,19 +20,19 @@ export const Navbar: React.FC = () => {
   }
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 border-b border-neutral-200/80 shadow-sm">
+    <header className="sticky top-0 z-40 border-b border-sunset bg-brand-600 text-white shadow-sm">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 py-3.5 flex items-center justify-between">
         {/* Brand Logo */}
-        <Logo />
+        <Logo tone="light" />
 
         {/* Navigation Links */}
-        <nav id="site-links" onClick={() => setMenuOpen(false)} className={`${menuOpen ? "flex" : "hidden"} absolute inset-x-0 top-full max-h-[calc(100dvh-5rem)] overflow-y-auto flex-col bg-white px-5 py-3 shadow-md max-lg:[&>a]:py-3 lg:static lg:flex lg:flex-row lg:items-center lg:space-x-8 lg:bg-transparent lg:p-0 lg:shadow-none text-xs uppercase tracking-wide font-bold text-neutral-700`}>
+        <nav id="site-links" onClick={() => setMenuOpen(false)} className={`${menuOpen ? "flex" : "hidden"} absolute inset-x-0 top-full max-h-[calc(100dvh-5rem)] overflow-y-auto flex-col bg-brand-600 px-5 py-3 shadow-md max-lg:[&>a]:py-3 lg:static lg:flex lg:flex-row lg:items-center lg:space-x-8 lg:bg-transparent lg:p-0 lg:shadow-none text-xs uppercase tracking-wide font-bold text-white/90`}>
           <Link
             href="/rooms"
             className={`transition-colors py-1 ${
               pathname.startsWith("/rooms")
-                ? "text-brand-600 border-b-2 border-brand-600"
-                : "hover:text-brand-600"
+                ? "text-white border-b-2 border-white"
+                : "hover:text-white"
             }`}
           >
             Rooms & Suites
@@ -41,8 +41,8 @@ export const Navbar: React.FC = () => {
             href="/about"
             className={`transition-colors py-1 ${
               pathname.startsWith("/about")
-                ? "text-brand-600 border-b-2 border-brand-600"
-                : "hover:text-brand-600"
+                ? "text-white border-b-2 border-white"
+                : "hover:text-white"
             }`}
           >
             About Us
@@ -51,8 +51,8 @@ export const Navbar: React.FC = () => {
             href="/contact"
             className={`transition-colors py-1 ${
               pathname.startsWith("/contact")
-                ? "text-brand-600 border-b-2 border-brand-600"
-                : "hover:text-brand-600"
+                ? "text-white border-b-2 border-white"
+                : "hover:text-white"
             }`}
           >
             Contact & Inquiries
@@ -135,7 +135,7 @@ export const Navbar: React.FC = () => {
           ) : (
             <Link
               href="/bookings"
-              className="hidden lg:block text-xs font-bold uppercase tracking-wider text-neutral-700 hover:text-brand-600 px-3 py-1.5 transition-colors"
+              className="hidden lg:block text-xs font-bold uppercase tracking-wider text-white/90 hover:text-white px-3 py-1.5 transition-colors"
             >
               My booking
             </Link>
@@ -143,7 +143,7 @@ export const Navbar: React.FC = () => {
 
           <Link
             href="/rooms"
-            className="whitespace-nowrap px-3 sm:px-5 py-3 sm:py-2 rounded-full bg-brand-600 hover:bg-brand-700 active:scale-95 text-white text-xs font-bold uppercase tracking-wider shadow-sm transition-all"
+            className="whitespace-nowrap rounded-full bg-sunset px-3 py-3 text-xs font-bold uppercase tracking-wider text-sunset-ink shadow-sm transition-all hover:bg-sunset-hover active:scale-95 sm:px-5 sm:py-2"
           >
             Book Now
           </Link>

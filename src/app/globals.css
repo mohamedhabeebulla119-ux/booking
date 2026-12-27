@@ -14,6 +14,6 @@ body {
 }
 
 ::selection {
-  background: #DFEFFF;
-  color: #00366F;
+  @apply bg-brand-100;
+  @apply text-brand-900;
 }

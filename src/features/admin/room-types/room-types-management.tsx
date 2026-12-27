@@ -3,6 +3,8 @@
 import { uploadPhotoForm } from "@/lib/upload-photo-form";
 import React, { useState } from "react";
 import Image from "next/image";
+import { RoomGallery } from "@/features/rooms/components/room-gallery";
+import { storedPhoto } from "@/lib/room-photos";
 import {
   Plus,
   Trash2,
@@ -35,7 +37,11 @@ export interface RoomTypeData {
   sizeSqM?: number | null;
   bedType?: string | null;
   imageUrl?: string | null;
-  rooms?: any[];
+  rooms?: {
+    id: string;
+    roomNumber: string;
+    images: { id: string; imageUrl: string }[];
+  }[];
   createdAt?: string;
 }
 
@@ -286,7 +292,8 @@ export const RoomTypesManagement: React.FC<RoomTypesManagementProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filtered.map((rt) => {
             const assignedRooms = rt.rooms?.length || 0;
-            const cardImg = rt.imageUrl || "/images/room-placeholder.svg";
+            const roomsWithPhotos = rt.rooms?.filter((room) => room.images.length > 0) ?? [];
+            const cardImg = rt.imageUrl || roomsWithPhotos[0]?.images[0]?.imageUrl || "/images/room-placeholder.svg";
 
             return (
               <div
@@ -297,6 +304,8 @@ export const RoomTypesManagement: React.FC<RoomTypesManagementProps> = ({
                 <div className="h-40 relative bg-neutral-100 overflow-hidden">
                   <Image
                     src={cardImg}
+                    unoptimized={storedPhoto.test(cardImg)}
+                    sizes="(max-width: 768px) 100vw, 33vw"
                     alt={rt.name}
                     fill
                     className="object-cover group-hover:scale-105 transition-transform duration-300"
@@ -358,6 +367,29 @@ export const RoomTypesManagement: React.FC<RoomTypesManagementProps> = ({
                       <span>{assignedRooms} Physical Rooms</span>
                     </div>
                   </div>
+
+                  {roomsWithPhotos.length > 0 && (
+                    <details className="rounded-xl border border-neutral-200 px-3 py-2">
+                      <summary className="cursor-pointer text-xs font-semibold text-neutral-800">
+                        Room photos
+                      </summary>
+                      <div className="mt-3 space-y-3">
+                        {roomsWithPhotos.map((room) => (
+                          <div key={room.id}>
+                            <p className="mb-1 text-xs font-medium text-neutral-700">Room {room.roomNumber}</p>
+                            <div className="overflow-hidden rounded-lg">
+                              <RoomGallery
+                                compact
+                                name={`Room ${room.roomNumber}`}
+                                cover={room.images[0].imageUrl}
+                                photos={room.images.map((photo) => photo.imageUrl)}
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </details>
+                  )}
 
                   {/* Pricing & Footer */}
                   <div className="pt-3 border-t border-neutral-100 flex items-center justify-between">
@@ -488,6 +520,7 @@ export const RoomTypesManagement: React.FC<RoomTypesManagementProps> = ({
                     {imageUrl ? (
                       <Image
                         src={imageUrl}
+                        unoptimized={storedPhoto.test(imageUrl)}
                         alt="Preview"
                         fill
                         className="object-cover"

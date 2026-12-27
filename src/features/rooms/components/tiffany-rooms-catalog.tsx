@@ -159,10 +159,14 @@ export const TiffanyRoomsCatalog: React.FC<TiffanyRoomsCatalogProps> = ({
   );
 
   return (
-    <div className="min-h-screen bg-white text-neutral-800 pb-20">
+    <div className="min-h-screen bg-warm-white text-neutral-800 pb-20">
       {/* Page header */}
-      <section className="bg-white text-neutral-900 pt-12 pb-14 px-4 sm:px-6 lg:px-8 border-b border-neutral-200">
-        <div className="max-w-7xl mx-auto space-y-2">
+      <section className="bg-white text-neutral-900 pt-10 pb-16 sm:pt-14 sm:pb-20 px-4 sm:px-6 lg:px-8 border-b border-brand-100">
+        <div className="relative max-w-7xl mx-auto space-y-3 pl-6 sm:pl-8">
+          <div aria-hidden="true" className="absolute inset-y-0 left-0 flex w-2.5 overflow-hidden rounded-full sm:w-3.5">
+            <span className="w-1/2 bg-brand-500" />
+            <span className="w-1/2 bg-sunset" />
+          </div>
           <span className="text-brand-600 font-bold text-xs uppercase tracking-wide block">
             {siteConfig.name} · {siteConfig.location.city}
           </span>
@@ -173,9 +177,9 @@ export const TiffanyRoomsCatalog: React.FC<TiffanyRoomsCatalogProps> = ({
 
       {/* Search summary */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6">
-        <div className="bg-white rounded-2xl shadow-sm border border-neutral-200 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="bg-white rounded-2xl shadow-md border border-brand-100 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
-            <div className="flex items-center gap-2 text-neutral-900 bg-neutral-50 px-3.5 py-2 rounded-xl border border-neutral-200">
+            <div className="flex items-center gap-2 text-neutral-900 bg-brand-50 px-3.5 py-2 rounded-xl border border-brand-100">
               <CalendarIcon className="w-4 h-4 text-brand-600" />
               <span className="font-bold">
                 <span className="whitespace-nowrap">{checkIn}</span> — <span className="whitespace-nowrap">{checkOut}</span>
@@ -184,7 +188,7 @@ export const TiffanyRoomsCatalog: React.FC<TiffanyRoomsCatalogProps> = ({
                 {nights} {nights === 1 ? "night" : "nights"}
               </span>
             </div>
-            <div className="flex items-center gap-2 text-neutral-700 bg-neutral-50 px-3.5 py-2 rounded-xl border border-neutral-200 font-semibold">
+            <div className="flex items-center gap-2 text-neutral-700 bg-brand-50 px-3.5 py-2 rounded-xl border border-brand-100 font-semibold">
               <Users className="w-4 h-4 text-neutral-500" />
               <span>
                 {adults} {adults === 1 ? "adult" : "adults"}
@@ -203,7 +207,7 @@ export const TiffanyRoomsCatalog: React.FC<TiffanyRoomsCatalogProps> = ({
                 <span>Filters</span>
               </button>
             )}
-            <Link href="/" className="text-xs font-bold text-brand-600 hover:text-brand-700 underline px-2 py-1">
+            <Link href="/" className="rounded-lg border border-brand-200 px-3.5 py-2 text-xs font-bold text-brand-700 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">
               Change dates
             </Link>
           </div>
@@ -264,7 +268,7 @@ export const TiffanyRoomsCatalog: React.FC<TiffanyRoomsCatalogProps> = ({
                     return (
                       <article
                         key={room.id}
-                        className="bg-white rounded-2xl border border-neutral-200 overflow-hidden shadow-sm hover:shadow-md transition-shadow grid grid-cols-1 md:grid-cols-12"
+                        className="bg-white rounded-2xl border border-neutral-200 overflow-hidden shadow-sm hover:border-brand-200 hover:shadow-md transition-[border-color,box-shadow] grid grid-cols-1 md:grid-cols-12"
                       >
                         <div className="md:col-span-5 relative h-64 md:h-full min-h-[240px] bg-neutral-100">
                           <RoomGallery compact photos={room.galleryImages} cover={room.image} name={room.name} />

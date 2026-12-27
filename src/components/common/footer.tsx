@@ -16,7 +16,7 @@ export const Footer: React.FC = () => {
   const phone = pathname === "/contact" ? siteConfig.contact.whatsapp : hotel?.contactPhone;
 
   return (
-    <footer className="bg-white text-neutral-600 pt-14 pb-10 border-t border-neutral-200">
+    <footer className="bg-white text-neutral-600 pt-14 pb-10 border-t border-brand-100">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-3 gap-10">
         <div>
           <div className="mb-4">
@@ -53,7 +53,7 @@ export const Footer: React.FC = () => {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 pt-6 border-t border-neutral-200 text-xs text-neutral-500">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 pt-6 border-t border-brand-100 text-xs text-neutral-500">
         <p>© {new Date().getFullYear()} {siteConfig.name} ({siteConfig.domain})</p>
       </div>
     </footer>

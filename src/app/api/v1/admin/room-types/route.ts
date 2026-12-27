@@ -1,14 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db/client";
-import { roomPhotos } from "@/lib/room-photos";
+import { roomPhotos, roomTypePhotoRooms } from "@/lib/room-photos";
 
 // GET /api/v1/admin/room-types
 export async function GET() {
   try {
     const roomTypes = await db.roomType.findMany({
-      include: {
-        rooms: true,
-      },
+      include: roomTypePhotoRooms,
       orderBy: { createdAt: "desc" },
     });
 
@@ -139,7 +137,7 @@ export async function PUT(req: NextRequest) {
         sizeSqM: toInt(sizeSqM, null),
         bedType: bedType?.trim() || null,
       },
-      include: { rooms: true },
+      include: roomTypePhotoRooms,
     });
 
 

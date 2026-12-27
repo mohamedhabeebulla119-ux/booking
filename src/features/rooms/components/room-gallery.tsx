@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { storedPhoto } from "@/lib/room-photos";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useRef, useState } from "react";
 
@@ -21,7 +22,7 @@ export function RoomGallery({ photos, name, cover, compact = false }: {
         aria-label={"Open " + name + " photo " + (i + 1) + " of " + count}
         onClick={() => { setActive(i); dialog.current?.showModal(); }}
         className={"group relative overflow-hidden bg-neutral-100 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-600 " + style}>
-        <Image src={images[i]} alt={name + " photo " + (i + 1)} fill
+        <Image src={images[i]} unoptimized={storedPhoto.test(images[i])} alt={name + " photo " + (i + 1)} fill
           sizes={i === 0 ? "(max-width: 768px) 100vw, 44vw" : "(max-width: 768px) 32vw, 18vw"}
           className="object-cover transition-transform duration-300 group-hover:scale-105" />
         {more && <span className="absolute inset-0 flex items-center justify-center bg-black/55 text-xs font-bold text-white underline sm:text-sm">+{count - 8} photos</span>}
@@ -58,7 +59,7 @@ export function RoomGallery({ photos, name, cover, compact = false }: {
               if (Math.abs(delta) > 45) move(delta < 0 ? 1 : -1);
               start.current = null;
             }}>
-            <Image src={images[active]} alt={name + " photo " + (active + 1)} fill sizes="100vw" className="object-contain" />
+            <Image src={images[active]} unoptimized={storedPhoto.test(images[active])} alt={name + " photo " + (active + 1)} fill sizes="100vw" className="object-contain" />
             {count > 1 && <>
               <button type="button" aria-label="Previous photo" onClick={() => move(-1)} className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-black/60 p-3"><ChevronLeft /></button>
               <button type="button" aria-label="Next photo" onClick={() => move(1)} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-black/60 p-3"><ChevronRight /></button>

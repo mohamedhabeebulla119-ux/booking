@@ -17,7 +17,7 @@ export const TiffanyHeader: React.FC = () => {
   ];
 
   return (
-    <header className="absolute top-0 left-0 right-0 z-40 text-white pt-3 pb-6">
+    <header className="absolute top-0 left-0 right-0 z-40 border-b border-sunset bg-brand-600 text-white py-1.5">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           {/* 1. Brand Logo */}
@@ -74,10 +74,10 @@ export const TiffanyHeader: React.FC = () => {
               </Link>
             )}
 
-            {/* Teal Book Now Pill Button */}
+            {/* Book Now */}
             <Link
               href="/rooms"
-              className="inline-flex items-center justify-center px-6 py-2 rounded-full bg-brand-600 hover:bg-brand-700 active:scale-95 text-white text-xs font-bold uppercase tracking-wider shadow-md hover:shadow-md transition-all duration-200"
+              className="inline-flex items-center justify-center px-6 py-2 rounded-full bg-sunset hover:bg-sunset-hover active:scale-95 text-sunset-ink text-xs font-bold uppercase tracking-wider shadow-md hover:shadow-md transition-all duration-200"
             >
               Book Now
             </Link>
@@ -87,7 +87,7 @@ export const TiffanyHeader: React.FC = () => {
           <div className="flex items-center gap-1 xl:hidden">
             <Link
               href="/rooms"
-              className="whitespace-nowrap px-3 py-3 rounded-full bg-brand-600 text-white text-xs font-bold uppercase tracking-wider"
+              className="whitespace-nowrap px-3 py-3 rounded-full bg-sunset text-sunset-ink hover:bg-sunset-hover text-xs font-bold uppercase tracking-wider"
             >
               Book Now
             </Link>
@@ -146,7 +146,7 @@ export const TiffanyHeader: React.FC = () => {
             <Link
               href="/rooms"
               onClick={() => setMobileMenuOpen(false)}
-              className="w-full py-3 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs uppercase tracking-wide font-bold text-center transition"
+              className="w-full py-3 bg-sunset hover:bg-sunset-hover text-sunset-ink rounded-xl text-xs uppercase tracking-wide font-bold text-center transition"
             >
               Book Your Stay
             </Link>

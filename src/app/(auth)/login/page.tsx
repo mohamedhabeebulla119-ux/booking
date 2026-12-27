@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef, Suspense } from "react";
 import Link from "next/link";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/features/auth/context/auth-context";
 import {
   Mail,
@@ -22,7 +22,6 @@ import {
 
 
 function LoginForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const { loginWithGoogle, sendGmailOtp, verifyGmailOtp, loginWithEmail } = useAuth();
 
@@ -32,25 +31,19 @@ function LoginForm() {
   // Opening /admin sends people here with ?redirect=/admin… → show the staff sign-in
   const isStaffLogin = redirectUrl.startsWith("/admin");
 
-  /** Staff always land in the admin panel; guests never do. */
   const goAfterLogin = async () => {
-    let role = "CUSTOMER";
-    try {
-      const me = await fetch("/api/v1/auth/me").then((r) => r.json());
-      role = me?.data?.role || "CUSTOMER";
-    } catch {
-      // fall back to customer destination
+    const response = await fetch("/api/v1/auth/me", { cache: "no-store" });
+    if (!response.ok) {
+      throw new Error("Your sign-in session could not be confirmed. Please allow cookies and try again.");
     }
-    const isStaff = role === "ADMIN" || role === "STAFF";
+    const { data } = await response.json();
+    const isStaff = data.role === "ADMIN" || data.role === "STAFF";
     const target = isStaff
-      ? redirectUrl.startsWith("/admin")
-        ? redirectUrl
-        : "/admin"
-      : redirectUrl.startsWith("/admin")
-      ? "/dashboard"
-      : redirectUrl;
-    router.push(target);
-    router.refresh();
+      ? isStaffLogin ? redirectUrl : "/admin"
+      : isStaffLogin ? "/dashboard" : redirectUrl;
+
+    // Start a fresh request so the destination sees the newly set session cookie.
+    window.location.replace(target);
   };
   const reason = searchParams.get("reason");
   const isBookingAuth = reason === "booking_auth_required" || redirectUrl.includes("/booking");
@@ -163,8 +156,8 @@ function LoginForm() {
       const res = await verifyGmailOtp(gmailAddress, fullCode);
 
       if (res.success) {
-        setSuccessMessage("Signed in. Redirecting…");
         await goAfterLogin();
+        setSuccessMessage("Signed in. Redirecting…");
       } else {
         setErrorMessage(res.error || "Invalid verification code. Please check and try again.");
       }
@@ -190,8 +183,8 @@ function LoginForm() {
       const res = await loginWithEmail(passwordEmail, password);
 
       if (res.success) {
-        setSuccessMessage("Signed in. Redirecting…");
         await goAfterLogin();
+        setSuccessMessage("Signed in. Redirecting…");
       } else {
         setErrorMessage(res.error || "Invalid credentials");
       }
