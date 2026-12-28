@@ -36,6 +36,7 @@ function AdminLinkStatus() {
 
 export const AdminSidebar: React.FC = () => {
   const pathname = usePathname();
+  const [dashboardIntent, setDashboardIntent] = React.useState(false);
 
   const menuItems = [
     { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
@@ -71,6 +72,11 @@ export const AdminSidebar: React.FC = () => {
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={item.href === "/admin" && !isActive && dashboardIntent ? true : undefined}
+                onMouseEnter={item.href === "/admin" && !isActive ? () => setDashboardIntent(true) : undefined}
+                onMouseLeave={item.href === "/admin" ? () => setDashboardIntent(false) : undefined}
+                onBlur={item.href === "/admin" ? () => setDashboardIntent(false) : undefined}
+                onFocus={item.href === "/admin" && !isActive ? () => setDashboardIntent(true) : undefined}
                 aria-current={isActive ? "page" : undefined}
                 className={`flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-xs font-bold tracking-wide transition-all ${
                   isActive

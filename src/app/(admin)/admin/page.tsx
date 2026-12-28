@@ -34,22 +34,9 @@ export default async function AdminDashboardPage() {
   let rooms: any[] = [];
 
   try {
-    const [
-      roomsCount,
-      availCount,
-      cleaningCount,
-      bookingsCount,
-      usersCount,
-      revenueAgg,
-      recentList,
-      roomsList,
-    ] = await Promise.all([
-      db.room.count(),
-      db.room.count({ where: { status: "AVAILABLE" } }),
-      db.room.count({ where: { status: "MAINTENANCE" } }),
-      db.booking.count(),
+    const [bookingTotals, usersCount, recentList, roomsList] = await Promise.all([
+      db.booking.aggregate({ _count: { _all: true }, _sum: { totalAmount: true } }),
       db.user.count({ where: { role: { name: "CUSTOMER" } } }),
-      db.booking.aggregate({ _sum: { totalAmount: true } }),
       db.booking.findMany({
         take: 6,
         orderBy: { createdAt: "desc" },
@@ -64,13 +51,13 @@ export default async function AdminDashboardPage() {
       }),
     ]);
 
-    totalRooms = roomsCount;
-    availableRooms = availCount;
-    cleaningRooms = cleaningCount;
+    totalRooms = roomsList.length;
+    availableRooms = roomsList.filter((room) => room.status === "AVAILABLE").length;
+    cleaningRooms = roomsList.filter((room) => room.status === "MAINTENANCE").length;
     occupiedRooms = totalRooms > (availableRooms + cleaningRooms) ? totalRooms - availableRooms - cleaningRooms : 0;
-    totalBookings = bookingsCount;
+    totalBookings = bookingTotals._count._all;
     totalCustomers = usersCount;
-    totalRevenue = Number(revenueAgg._sum.totalAmount || 0);
+    totalRevenue = Number(bookingTotals._sum.totalAmount || 0);
     recentBookings = recentList;
     rooms = roomsList;
   } catch (error) {
