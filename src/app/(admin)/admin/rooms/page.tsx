@@ -15,25 +15,21 @@ export default async function AdminRoomsPage() {
   let amenities: { id: string; name: string; category: string | null }[] = [];
 
   try {
-    rooms = await db.room.findMany({
-      include: {
-        roomType: true,
-        images: {
-          orderBy: { displayOrder: "asc" },
+    [rooms, roomTypes, amenities] = await Promise.all([
+      db.room.findMany({
+        include: {
+          roomType: true,
+          images: { orderBy: { displayOrder: "asc" } },
+          roomAmenities: { select: { amenityId: true } },
         },
-        roomAmenities: { select: { amenityId: true } },
-      },
-      orderBy: [{ floor: "asc" }, { roomNumber: "asc" }],
-    });
-
-    roomTypes = await db.roomType.findMany({
-      orderBy: { name: "asc" },
-    });
-
-    amenities = await db.amenity.findMany({
-      select: { id: true, name: true, category: true },
-      orderBy: [{ category: "asc" }, { name: "asc" }],
-    });
+        orderBy: [{ floor: "asc" }, { roomNumber: "asc" }],
+      }),
+      db.roomType.findMany({ orderBy: { name: "asc" } }),
+      db.amenity.findMany({
+        select: { id: true, name: true, category: true },
+        orderBy: [{ category: "asc" }, { name: "asc" }],
+      }),
+    ]);
   } catch (error) {
     console.error("Error fetching rooms in AdminRoomsPage:", error);
   }

@@ -19,71 +19,72 @@ export default async function AdminReviewsPage() {
   let bookings: any[] = [];
 
   try {
-    reviews = await db.review.findMany({
-      include: {
-        user: {
-          select: {
-            id: true,
-            firstName: true,
-            lastName: true,
-            email: true,
-            avatarUrl: true,
-            country: true,
+    [reviews, bookings] = await Promise.all([
+      db.review.findMany({
+        include: {
+          user: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              email: true,
+              avatarUrl: true,
+              country: true,
+            },
           },
-        },
-        booking: {
-          select: {
-            id: true,
-            bookingNumber: true,
-            checkInDate: true,
-            checkOutDate: true,
-            totalAmount: true,
-            currency: true,
-            room: {
-              select: {
-                id: true,
-                roomNumber: true,
-                roomType: {
-                  select: {
-                    name: true,
+          booking: {
+            select: {
+              id: true,
+              bookingNumber: true,
+              checkInDate: true,
+              checkOutDate: true,
+              totalAmount: true,
+              currency: true,
+              room: {
+                select: {
+                  id: true,
+                  roomNumber: true,
+                  roomType: {
+                    select: {
+                      name: true,
+                    },
                   },
                 },
               },
             },
           },
         },
-      },
-      orderBy: { createdAt: "desc" },
-    });
-
-    bookings = await db.booking.findMany({
-      include: {
-        user: {
-          select: {
-            id: true,
-            firstName: true,
-            lastName: true,
-            email: true,
+        orderBy: { createdAt: "desc" },
+      }),
+      db.booking.findMany({
+        include: {
+          user: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              email: true,
+            },
           },
-        },
-        review: {
-          select: {
-            id: true,
+          review: {
+            select: {
+              id: true,
+            },
           },
-        },
-        room: {
-          select: {
-            roomNumber: true,
-            roomType: {
-              select: {
-                name: true,
+          room: {
+            select: {
+              roomNumber: true,
+              roomType: {
+                select: {
+                  name: true,
+                },
               },
             },
           },
         },
-      },
-      orderBy: { createdAt: "desc" },
-    });
+        orderBy: { createdAt: "desc" },
+      }),
+    ]);
   } catch (error) {
     console.error("Error fetching reviews in AdminReviewsPage:", error);
   }

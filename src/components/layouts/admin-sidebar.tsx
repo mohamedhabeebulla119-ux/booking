@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { Logo } from "@/components/common/logo";
 import { usePathname } from "next/navigation";
 import {
@@ -18,6 +18,21 @@ import {
   ShieldCheck,
   Check,
 } from "lucide-react";
+
+function AdminLinkStatus() {
+  const { pending } = useLinkStatus();
+
+  return (
+    <span role="status" className="ml-auto">
+      {pending && (
+        <>
+          <span aria-hidden="true" className="block size-3 rounded-full border-2 border-current border-r-transparent motion-safe:animate-spin" />
+          <span className="sr-only">Opening page…</span>
+        </>
+      )}
+    </span>
+  );
+}
 
 export const AdminSidebar: React.FC = () => {
   const pathname = usePathname();
@@ -56,6 +71,7 @@ export const AdminSidebar: React.FC = () => {
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={isActive ? "page" : undefined}
                 className={`flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-xs font-bold tracking-wide transition-all ${
                   isActive
                     ? "bg-brand-600 text-white shadow-md "
@@ -64,6 +80,7 @@ export const AdminSidebar: React.FC = () => {
               >
                 <Icon className={`w-4 h-4 ${isActive ? "text-white" : "text-neutral-500"}`} />
                 <span>{item.label}</span>
+                <AdminLinkStatus />
               </Link>
             );
           })}

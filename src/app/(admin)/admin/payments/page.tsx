@@ -14,28 +14,29 @@ export default async function AdminPaymentsPage() {
   let bookings: any[] = [];
 
   try {
-    payments = await db.payment.findMany({
-      include: {
-        booking: {
-          include: {
-            user: true,
-            room: {
-              include: {
-                roomType: true,
+    [payments, bookings] = await Promise.all([
+      db.payment.findMany({
+        include: {
+          booking: {
+            include: {
+              user: true,
+              room: {
+                include: {
+                  roomType: true,
+                },
               },
             },
           },
         },
-      },
-      orderBy: { createdAt: "desc" },
-    });
-
-    bookings = await db.booking.findMany({
-      include: {
-        user: true,
-      },
-      orderBy: { createdAt: "desc" },
-    });
+        orderBy: { createdAt: "desc" },
+      }),
+      db.booking.findMany({
+        include: {
+          user: true,
+        },
+        orderBy: { createdAt: "desc" },
+      }),
+    ]);
   } catch (err) {
     console.error("Error fetching payments in AdminPaymentsPage:", err);
   }
